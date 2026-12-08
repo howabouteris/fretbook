@@ -1,0 +1,59 @@
+import { useEffect } from 'react';
+import { useRoute } from '../../hooks/useRoute';
+import { useTheme } from '../../hooks/useTheme';
+import { BottomNav } from './BottomNav';
+import { Sidebar } from './Sidebar';
+import { LibraryPage } from '../library/LibraryPage';
+import { PlaylistPage } from '../library/PlaylistPage';
+import { SongViewer } from '../viewer/SongViewer';
+import { SongEditor } from '../editor/SongEditor';
+import { GameMode } from '../game/GameMode';
+import { SettingsPage } from '../settings/SettingsPage';
+import { UpdateBanner } from './UpdateBanner';
+
+export function AppShell() {
+  const route = useRoute();
+  useTheme();
+
+  // Reset scroll on page change (but not when jumping within a song).
+  const pageKey = route.name === 'song' ? `song:${route.id}` : route.name === 'playlist' || route.name === 'edit' ? `${route.name}:${route.id}` : route.name;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pageKey]);
+
+  let page;
+  switch (route.name) {
+    case 'library':
+      page = <LibraryPage />;
+      break;
+    case 'playlist':
+      page = <PlaylistPage id={route.id} />;
+      break;
+    case 'song':
+      page = <SongViewer key={route.id} id={route.id} section={route.section} line={route.line} playlist={route.playlist} />;
+      break;
+    case 'edit':
+      page = <SongEditor key={route.id} id={route.id} />;
+      break;
+    case 'game':
+      page = <GameMode tab={route.tab} />;
+      break;
+    case 'settings':
+      page = <SettingsPage />;
+      break;
+  }
+
+  return (
+    <div className="flex min-h-dvh">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-2">
+        Skip to content
+      </a>
+      <Sidebar route={route} />
+      <main id="main" className="pt-safe min-w-0 flex-1">
+        <UpdateBanner />
+        {page}
+      </main>
+      <BottomNav route={route} />
+    </div>
+  );
+}

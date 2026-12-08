@@ -1,0 +1,170 @@
+/**
+ * Core data model for Fretbook.
+ *
+ * Design notes
+ * - Lyrics are stored as structured sections -> lines -> tokens. A token is the
+ *   smallest unit a chord can sit above: one Han character for Chinese
+ *   languages, a word (or a hand-grouped phrase) for Latin, kana and Hangul.
+ * - Romanisation is *stored* per token, so it never has to be regenerated
+ *   offline and never drifts out of alignment with the chords.
+ * - Chords are stored as the shapes you actually play with `song.capo` on.
+ *   `song.originalKey` is the *sounding* key. Shape key = originalKey - capo.
+ */
+
+export const LANGUAGES = [
+  'Mandarin',
+  'Cantonese',
+  'Hokkien',
+  'Teochew',
+  'Hakka',
+  'Bahasa',
+  'Japanese',
+  'Korean',
+  'English',
+  'Other',
+] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const ROMANIZATION_SYSTEMS = [
+  'pinyin',
+  'jyutping',
+  'tai-lo',
+  'peh-oe-ji',
+  'peng-im',
+  'romaji',
+  'revised-romanization',
+  'none',
+  'other',
+] as const;
+export type RomanizationSystem = (typeof ROMANIZATION_SYSTEMS)[number];
+
+/** Which written form the lyrics were entered in. */
+export type ScriptVariant = 'traditional' | 'simplified' | 'latin' | 'japanese' | 'hangul' | 'mixed';
+
+export const SECTION_TYPES = [
+  'intro',
+  'verse',
+  'pre-chorus',
+  'chorus',
+  'bridge',
+  'interlude',
+  'outro',
+  'other',
+] as const;
+export type SectionType = (typeof SECTION_TYPES)[number];
+
+export interface LyricToken {
+  /** Original characters/words exactly as entered (may include trailing space). */
+  text: string;
+  /** Stored phonetic reading (Pinyin, Jyutping, Romaji...). */
+  romanized?: string;
+  /** Chord shape sitting above the first character of this token. */
+  chord?: string;
+}
+
+export interface LyricLine {
+  tokens: LyricToken[];
+  /**
+   * True when this line begins a natural phrase (a valid 接歌 starting point).
+   * Lines that continue a sentence from the previous line are `false`.
+   */
+  phraseStart: boolean;
+}
+
+export interface SongSection {
+  id: string;
+  /** Display label, e.g. "Verse 1", "Chorus". */
+  label: string;
+  type: SectionType;
+  lines: LyricLine[];
+  /** Optional hand-tagged progression for this section, e.g. "4-5-3-6". */
+  progression?: string;
+}
+
+/** A pre-indexed valid place to start singing in Game Mode (接歌). */
+export interface EntryPoint {
+  id: string;
+  sectionId: string;
+  /** Section label at the time of indexing, e.g. "Chorus". */
+  section: string;
+  lineIndex: number;
+  lineText: string;
+  firstChar: string;
+  romanizedFirst: string;
+  /** Upper-case A–Z, derived from the romanised first syllable/word. */
+  initialLetter: string;
+  /** Chord shape at (or nearest before) the start of the line, untransposed. */
+  startingChord: string;
+}
+
+export interface Song {
+  id: string;
+  title: string;
+  artist: string;
+  language: Language;
+  script: ScriptVariant;
+  romanizationSystem: RomanizationSystem;
+  /** Sounding key, e.g. "G", "Bb", "F#m". */
+  originalKey: string;
+  /** Capo fret the stored chord shapes assume. */
+  capo: number;
+  bpm?: number;
+  timeSignature?: string;
+  tags: string[];
+  /** Denormalised for filtering; `Playlist.songIds` holds the order. */
+  playlistIds: string[];
+  /** Nashville-number progressions relative to the shape key, e.g. "1-5-6-4". */
+  progressions: string[];
+  sections: SongSection[];
+  entryPoints: EntryPoint[];
+  notes?: string;
+  source?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Playlist {
+  id: string;
+  name: string;
+  description?: string;
+  /** Ordered song ids (setlist order). */
+  songIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Per-song performance preferences, remembered between sessions. */
+export interface SongPrefs {
+  songId: string;
+  transpose: number;
+  /** Capo the player is using right now (shapes adjust to keep the sounding key). */
+  capo: number;
+  updatedAt: number;
+}
+
+/** Flattened row in the Game Mode index table. */
+export interface EntryIndexRow extends EntryPoint {
+  songId: string;
+  language: Language;
+}
+
+export interface LibraryBackup {
+  format: 'fretbook-backup';
+  version: 1;
+  exportedAt: string;
+  songs: Song[];
+  playlists: Playlist[];
+  prefs: SongPrefs[];
+}
+
+export type ImportMode = 'merge' | 'overwrite';
+
+export interface ImportReport {
+  mode: ImportMode;
+  songsAdded: number;
+  songsUpdated: number;
+  songsSkipped: number;
+  playlistsAdded: number;
+  playlistsUpdated: number;
+  warnings: string[];
+}

@@ -1,0 +1,141 @@
+import { memo, useMemo } from 'react';
+import type { LyricLine, Song } from '../../types/song';
+import { transposeChord } from '../../utils/chords';
+import { convertTokens, type ScriptMode } from '../../utils/chinese';
+import { isRomanizable } from '../../utils/songSource';
+import { cx } from '../ui/primitives';
+
+export type RomanMode = 'all' | 'hidden' | 'study';
+
+export interface LyricsViewProps {
+  song: Song;
+  shapeShift: number;
+  shapeKey: string;
+  scriptMode: ScriptMode;
+  /** Converter for the chosen script (null while its dictionary loads). */
+  convert: ((s: string) => string) | null;
+  romanMode: RomanMode;
+  fontSize: number;
+  revealed: Set<string>;
+  onReveal: (key: string) => void;
+  highlight?: { sectionId: string; line: number } | null;
+}
+
+/**
+ * Each token is an inline-grid with three rows (chord / text / romanisation).
+ * Rows are kept per-line when any token in that line uses them, so chords stay
+ * locked above their syllable regardless of script or romanisation toggles.
+ */
+export const LyricsView = memo(function LyricsView(props: LyricsViewProps) {
+  const { song, shapeShift, shapeKey, scriptMode, convert, romanMode, fontSize, revealed, onReveal, highlight } = props;
+
+  const converted = useMemo(() => {
+    if (!convert || scriptMode === 'original') return null;
+    return song.sections.map((s) => s.lines.map((l) => convertTokens(l.tokens, convert)));
+  }, [song, convert, scriptMode]);
+
+  const chord = (c: string) => (shapeShift ? transposeChord(c, shapeShift, shapeKey) : c);
+
+  return (
+    <div className="flex flex-col gap-8" style={{ fontSize }}>
+      {song.sections.map((section, si) => (
+        <section key={section.id} id={`sec-${section.id}`} aria-labelledby={`lbl-${section.id}`} className="scroll-mt-24">
+          <h2 id={`lbl-${section.id}`} className="mb-2 text-[0.6em] font-semibold tracking-widest text-zinc-500 uppercase">
+            {section.label}
+            {section.progression && <span className="ml-2 font-mono normal-case">{section.progression}</span>}
+          </h2>
+          <div className="flex flex-col gap-[0.55em]">
+            {section.lines.map((line, li) => (
+              <Line
+                key={li}
+                id={`line-${section.id}-${li}`}
+                line={line}
+                texts={converted?.[si]?.[li]}
+                chord={chord}
+                romanMode={romanMode}
+                revealedPrefix={`${si}-${li}-`}
+                revealed={revealed}
+                onReveal={onReveal}
+                highlighted={highlight?.sectionId === section.id && highlight.line === li}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+});
+
+function Line({
+  id,
+  line,
+  texts,
+  chord,
+  romanMode,
+  revealedPrefix,
+  revealed,
+  onReveal,
+  highlighted,
+}: {
+  id: string;
+  line: LyricLine;
+  texts?: string[];
+  chord: (c: string) => string;
+  romanMode: RomanMode;
+  revealedPrefix: string;
+  revealed: Set<string>;
+  onReveal: (key: string) => void;
+  highlighted: boolean;
+}) {
+  const hasChords = line.tokens.some((t) => t.chord);
+  const hasRoman = romanMode !== 'hidden' && line.tokens.some((t) => t.romanized);
+  const chordOnly = line.tokens.every((t) => !t.text.trim());
+
+  if (chordOnly) {
+    return (
+      <div id={id} className="flex flex-wrap gap-x-4 font-mono text-[0.8em] font-bold text-zinc-900 dark:text-zinc-100">
+        {line.tokens.map((t, i) => (t.chord ? <span key={i}>{chord(t.chord)}</span> : null))}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      id={id}
+      className={cx(
+        'scroll-mt-32 rounded-lg leading-tight transition-colors duration-700',
+        !line.phraseStart && 'pl-[0.5em]',
+        highlighted && 'bg-amber-100 ring-4 ring-amber-100 dark:bg-amber-500/20 dark:ring-amber-500/20',
+      )}
+    >
+      {line.tokens.map((t, ti) => {
+        const key = revealedPrefix + ti;
+        const canReveal = romanMode === 'study' && Boolean(t.romanized) && isRomanizable(t);
+        const showRoman = romanMode === 'all' || (romanMode === 'study' && revealed.has(key));
+        const text = texts?.[ti] ?? t.text;
+        const Tag = canReveal ? 'button' : 'span';
+        return (
+          <Tag
+            key={ti}
+            {...(canReveal
+              ? { type: 'button' as const, onClick: () => onReveal(key), 'aria-label': `${t.text.trim()}: show pronunciation`, 'aria-expanded': showRoman }
+              : {})}
+            className={cx('lyric-token text-left', canReveal && 'cursor-help rounded decoration-zinc-400 decoration-dotted underline-offset-4 hover:underline')}
+          >
+            {hasChords && (
+              <span className="min-h-[1.15em] pr-[0.3em] font-mono text-[0.78em] font-bold text-zinc-900 dark:text-white" aria-label={t.chord ? `chord ${chord(t.chord)}` : undefined}>
+                {t.chord ? chord(t.chord) : ''}
+              </span>
+            )}
+            <span className="text-zinc-800 dark:text-zinc-200">{text || ' '}</span>
+            {hasRoman && (
+              <span className="min-h-[1.1em] pr-[0.25em] text-[0.55em] text-zinc-500 dark:text-zinc-400">
+                {showRoman && t.romanized ? t.romanized : ''}
+              </span>
+            )}
+          </Tag>
+        );
+      })}
+    </div>
+  );
+}

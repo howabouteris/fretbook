@@ -1,0 +1,234 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckSquare, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
+import { useFilters } from '../../context/FiltersContext';
+import { usePlaylists, useSongs } from '../../hooks/useLibrary';
+import { filterSongs } from '../../utils/search';
+import { storage } from '../../services/storageAdapter';
+import { LANGUAGES, type Song } from '../../types/song';
+import { PRESET_PROGRESSIONS, normaliseProgression } from '../../utils/progressions';
+import { generateEntryPoints } from '../../utils/entryPoints';
+import { useToast } from '../ui/Toast';
+import { Badge, Button, Chip, EmptyState, cx, inputClass } from '../ui/primitives';
+import { SongRow } from './SongRow';
+
+export function LibraryPage() {
+  const songs = useSongs();
+  const playlists = usePlaylists() ?? [];
+  const { filters, setFilters, toggleLanguage, reset, activeCount } = useFilters();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkTag, setBulkTag] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const toast = useToast();
+
+  const results = useMemo(() => (songs ? filterSongs(songs, filters) : []), [songs, filters]);
+  const allTags = useMemo(() => [...new Set((songs ?? []).flatMap((s) => s.tags))].sort(), [songs]);
+  const languagesInUse = useMemo(() => LANGUAGES.filter((l) => songs?.some((s) => s.language === l)), [songs]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+      if (e.key === '/' && !typing) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a' && !typing) {
+        e.preventDefault();
+        setSelected(new Set(results.map((s) => s.id)));
+      }
+      if (e.key === 'Escape' && !typing) setSelected(new Set());
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [results]);
+
+  const chosen = (songs ?? []).filter((s) => selected.has(s.id));
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  const bulk = async (fn: (s: Song) => Song, msg: string) => {
+    await storage.saveSongs(chosen.map(fn));
+    toast(msg);
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 pt-4 pb-28 lg:px-8 lg:pt-8 lg:pb-12">
+      <header className="mb-4 flex items-center gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">Library</h1>
+        <span className="text-sm text-zinc-500">{songs ? `${results.length} of ${songs.length}` : ''}</span>
+        <div className="ml-auto flex items-center gap-2">
+          <a href="#/settings" aria-label="Backup & settings" className="rounded-xl p-2 hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800">
+            <Settings className="size-5" />
+          </a>
+          <a href="#/edit/new" className="inline-flex h-10 items-center gap-2 rounded-xl bg-zinc-900 px-4 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
+            <Plus className="size-4" /> <span className="hidden sm:inline">New song</span>
+          </a>
+        </div>
+      </header>
+
+      <div className="relative mb-3">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-zinc-400" aria-hidden />
+        <input
+          ref={searchRef}
+          type="search"
+          inputMode="search"
+          aria-label="Search songs"
+          placeholder="Search title, artist, lyrics, pinyin, tags…"
+          value={filters.query}
+          onChange={(e) => setFilters({ query: e.target.value })}
+          className={cx(inputClass, 'h-12 rounded-2xl pl-11 text-base')}
+        />
+        <kbd className="absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-zinc-300 px-1.5 text-xs text-zinc-500 lg:block dark:border-zinc-700">/</kbd>
+      </div>
+
+      {/* Mobile / tablet filters (desktop uses the sidebar) */}
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden" role="group" aria-label="Filters">
+        {languagesInUse.map((l) => (
+          <Chip key={l} active={filters.languages.includes(l)} onClick={() => toggleLanguage(l)}>
+            {l}
+          </Chip>
+        ))}
+        <span className="mx-1 w-px shrink-0 bg-zinc-200 dark:bg-zinc-800" aria-hidden />
+        {PRESET_PROGRESSIONS.map((p) => (
+          <Chip
+            key={p.value}
+            active={normaliseProgression(filters.progression) === p.value}
+            onClick={() => setFilters({ progression: normaliseProgression(filters.progression) === p.value ? '' : p.value })}
+          >
+            {p.label}
+          </Chip>
+        ))}
+      </div>
+
+      {allTags.length > 0 && (
+        <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Tags">
+          {allTags.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setFilters({ tag: filters.tag === t ? '' : t })}
+              className={cx(
+                'shrink-0 rounded-md px-2 py-0.5 text-xs',
+                filters.tag === t ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
+              )}
+            >
+              #{t}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {activeCount > 0 && (
+        <div className="mb-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+          Filtering by {[...filters.languages, filters.progression && `progression ${normaliseProgression(filters.progression)}`, filters.tag && `#${filters.tag}`].filter(Boolean).join(', ')}
+          <button type="button" onClick={reset} className="inline-flex items-center gap-1 underline">
+            <X className="size-3" /> clear
+          </button>
+        </div>
+      )}
+
+      {/* Desktop bulk-edit bar */}
+      {selected.size > 0 && (
+        <div className="sticky top-2 z-20 mb-3 hidden flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm lg:flex dark:border-zinc-700 dark:bg-zinc-900">
+          <Badge>{selected.size} selected</Badge>
+          <form
+            className="flex items-center gap-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const t = bulkTag.trim().toLowerCase();
+              if (!t) return;
+              void bulk((s) => ({ ...s, tags: [...new Set([...s.tags, t])] }), `Tagged ${chosen.length} song(s) #${t}`);
+              setBulkTag('');
+            }}
+          >
+            <Tag className="size-4 text-zinc-500" aria-hidden />
+            <input className={cx(inputClass, 'h-8 w-32')} placeholder="tag" value={bulkTag} onChange={(e) => setBulkTag(e.target.value)} aria-label="Tag to add or remove" />
+            <Button size="sm" type="submit">Add</Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                const t = bulkTag.trim().toLowerCase();
+                if (t) void bulk((s) => ({ ...s, tags: s.tags.filter((x) => x !== t) }), `Removed #${t}`);
+              }}
+            >
+              Remove
+            </Button>
+          </form>
+          <select
+            className={cx(inputClass, 'h-8 w-auto')}
+            value=""
+            aria-label="Add selected to playlist"
+            onChange={async (e) => {
+              if (!e.target.value) return;
+              await storage.addToPlaylist(e.target.value, [...selected]);
+              toast('Added to playlist');
+            }}
+          >
+            <option value="">Add to playlist…</option>
+            {playlists.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            variant="ghost"
+            title="Re-index every section and phrase start for Game Mode"
+            onClick={() => void bulk((s) => ({ ...s, entryPoints: generateEntryPoints(s) }), 'Entry points regenerated')}
+          >
+            <Wand2 className="size-4" /> Rebuild entry points
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-red-600"
+            onClick={async () => {
+              if (!confirm(`Delete ${selected.size} song(s)? Export a backup first if unsure.`)) return;
+              for (const id of selected) await storage.deleteSong(id);
+              setSelected(new Set());
+              toast('Deleted');
+            }}
+          >
+            <Trash2 className="size-4" /> Delete
+          </Button>
+          <button type="button" className="ml-auto p-1 text-zinc-500" onClick={() => setSelected(new Set())} aria-label="Clear selection">
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
+
+      {!songs ? (
+        <p className="text-zinc-500">Loading…</p>
+      ) : results.length === 0 ? (
+        <EmptyState title={songs.length ? 'No songs match' : 'Your library is empty'}>
+          {songs.length ? 'Try fewer filters or a different spelling.' : <a href="#/edit/new" className="underline">Add your first song</a>}
+        </EmptyState>
+      ) : (
+        <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
+          {results.map((s) => (
+            <li key={s.id} className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={selected.has(s.id) ? `Deselect ${s.title}` : `Select ${s.title}`}
+                onClick={() => toggle(s.id)}
+                className="hidden p-2 text-zinc-400 hover:text-zinc-900 lg:block dark:hover:text-zinc-100"
+              >
+                {selected.has(s.id) ? <CheckSquare className="size-5 text-zinc-900 dark:text-zinc-100" /> : <Square className="size-5" />}
+              </button>
+              <SongRow song={s} highlightProgression={filters.progression} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-6 hidden text-xs text-zinc-500 lg:block">
+        Shortcuts: <kbd>/</kbd> search · <kbd>Ctrl/⌘ A</kbd> select all · <kbd>Esc</kbd> clear selection
+      </p>
+    </div>
+  );
+}

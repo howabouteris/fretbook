@@ -1,0 +1,41 @@
+import { Pencil } from 'lucide-react';
+import type { Song } from '../../types/song';
+import { normaliseProgression } from '../../utils/progressions';
+import { shapeKey } from '../../utils/chords';
+import { Badge, cx } from '../ui/primitives';
+
+export function SongRow({ song, highlightProgression, playlistId, className }: { song: Song; highlightProgression?: string; playlistId?: string; className?: string }) {
+  const hp = highlightProgression ? normaliseProgression(highlightProgression) : '';
+  const link = `#/song/${encodeURIComponent(song.id)}${playlistId ? `?playlist=${encodeURIComponent(playlistId)}` : ''}`;
+  return (
+    <div className={cx('flex min-w-0 flex-1 items-center gap-3 py-3', className)}>
+      <a href={link} className="min-w-0 flex-1 rounded-lg">
+        <div className="flex items-baseline gap-2">
+          <span className="truncate text-base font-semibold">{song.title}</span>
+          <span className="truncate text-sm text-zinc-500">{song.artist}</span>
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+          <Badge>{song.language}</Badge>
+          <span>
+            Key {song.originalKey}
+            {song.capo ? ` · Capo ${song.capo} (${shapeKey(song.originalKey, song.capo)} shapes)` : ''}
+          </span>
+          {song.progressions.map((p) => (
+            <span
+              key={p}
+              className={cx(
+                'rounded px-1 font-mono',
+                hp && normaliseProgression(p).includes(hp) ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800',
+              )}
+            >
+              {p}
+            </span>
+          ))}
+        </div>
+      </a>
+      <a href={`#/edit/${encodeURIComponent(song.id)}`} aria-label={`Edit ${song.title}`} className="hidden rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 sm:block dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
+        <Pencil className="size-4" />
+      </a>
+    </div>
+  );
+}

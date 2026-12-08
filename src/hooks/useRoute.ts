@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react';
+
+export type Route =
+  | { name: 'library' }
+  | { name: 'playlist'; id: string }
+  | { name: 'song'; id: string; section?: string; line?: number; playlist?: string }
+  | { name: 'edit'; id: string }
+  | { name: 'game'; tab: 'chain' | 'progression' }
+  | { name: 'settings' };
+
+export function parseHash(hash: string): Route {
+  const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
+  const q = new URLSearchParams(query);
+  const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
+  switch (parts[0]) {
+    case 'playlist':
+      return parts[1] ? { name: 'playlist', id: parts[1] } : { name: 'library' };
+    case 'song':
+      return parts[1]
+        ? {
+            name: 'song',
+            id: parts[1],
+            section: q.get('section') ?? undefined,
+            line: q.has('line') ? Number(q.get('line')) : undefined,
+            playlist: q.get('playlist') ?? undefined,
+          }
+        : { name: 'library' };
+    case 'edit':
+      return { name: 'edit', id: parts[1] ?? 'new' };
+    case 'game':
+      return { name: 'game', tab: parts[1] === 'progression' ? 'progression' : 'chain' };
+    case 'settings':
+      return { name: 'settings' };
+    default:
+      return { name: 'library' };
+  }
+}
+
+export function href(route: Route): string {
+  switch (route.name) {
+    case 'library':
+      return '#/';
+    case 'playlist':
+      return `#/playlist/${encodeURIComponent(route.id)}`;
+    case 'song': {
+      const q = new URLSearchParams();
+      if (route.section) q.set('section', route.section);
+      if (route.line !== undefined) q.set('line', String(route.line));
+      if (route.playlist) q.set('playlist', route.playlist);
+      const qs = q.toString();
+      return `#/song/${encodeURIComponent(route.id)}${qs ? '?' + qs : ''}`;
+    }
+    case 'edit':
+      return `#/edit/${encodeURIComponent(route.id)}`;
+    case 'game':
+      return `#/game/${route.tab}`;
+    case 'settings':
+      return '#/settings';
+  }
+}
+
+export function navigate(route: Route, replace = false) {
+  const h = href(route);
+  if (replace) history.replaceState(null, '', h);
+  else location.hash = h;
+  if (replace) window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseHash(location.hash));
+  useEffect(() => {
+    const on = () => setRoute(parseHash(location.hash));
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  return route;
+}

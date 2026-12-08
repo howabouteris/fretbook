@@ -1,0 +1,228 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { usePlaylist, useSong } from '../../hooks/useLibrary';
+import { useLocalSetting } from '../../hooks/useLocalSetting';
+import { useConverter } from '../../hooks/useConverters';
+import { useWakeLock } from '../../hooks/useWakeLock';
+import { useAutoScroll } from '../../hooks/useAutoScroll';
+import { navigate } from '../../hooks/useRoute';
+import { storage } from '../../services/storageAdapter';
+import { performanceShift } from '../../utils/chords';
+import { getConverter, type ScriptMode } from '../../utils/chinese';
+import { CHINESE_LANGUAGES } from '../../utils/songSource';
+import { Badge, EmptyState } from '../ui/primitives';
+import { LyricsView, type RomanMode } from './LyricsView';
+import { PerformanceBar } from './PerformanceBar';
+
+interface Props {
+  id: string;
+  section?: string;
+  line?: number;
+  playlist?: string;
+}
+
+export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
+  const song = useSong(id);
+  const playlist = usePlaylist(playlistId);
+  const [, setLastSong] = useLocalSetting<string | null>('lastSong', null);
+  const [scriptMode, setScriptMode] = useLocalSetting<ScriptMode>('scriptMode', 'original');
+  const [romanMode, setRomanMode] = useLocalSetting<RomanMode>('romanMode', 'all');
+  const [fontSize, setFontSize] = useLocalSetting<number>('fontSize', 24);
+  const [speed, setSpeed] = useLocalSetting<number>('scrollSpeed', 30);
+  const [scrolling, setScrolling] = useState(false);
+  const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const [perf, setPerf] = useState<{ songId: string; transpose: number; capo: number } | null>(null);
+  const [highlight, setHighlight] = useState<{ sectionId: string; line: number } | null>(null);
+  const saveTimer = useRef<number | undefined>(undefined);
+
+  useConverter(scriptMode);
+  useWakeLock(Boolean(song));
+  useAutoScroll(scrolling, speed, () => setScrolling(false));
+
+  useEffect(() => setLastSong(id), [id, setLastSong]);
+
+  // Load remembered transpose/capo for this song.
+  useEffect(() => {
+    if (!song) return;
+    let alive = true;
+    void storage.getPrefs(song.id).then((p) => {
+      if (alive) setPerf({ songId: song.id, transpose: p?.transpose ?? 0, capo: p?.capo ?? song.capo });
+    });
+    setRevealed(new Set());
+    setScrolling(false);
+    return () => {
+      alive = false;
+    };
+  }, [song?.id]);
+
+  const updatePerf = useCallback(
+    (patch: Partial<{ transpose: number; capo: number }>) => {
+      setPerf((prev) => {
+        if (!prev) return prev;
+        const next = { ...prev, ...patch };
+        window.clearTimeout(saveTimer.current);
+        saveTimer.current = window.setTimeout(() => void storage.savePrefs({ songId: next.songId, transpose: next.transpose, capo: next.capo }), 400);
+        return next;
+      });
+    },
+    [],
+  );
+
+  // Jump to a section/line (from Game Mode cards).
+  useEffect(() => {
+    if (!song || !section) return;
+    const el = document.getElementById(line !== undefined ? `line-${section}-${line}` : `sec-${section}`) ?? document.getElementById(`sec-${section}`);
+    if (!el) return;
+    requestAnimationFrame(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    if (line !== undefined) {
+      setHighlight({ sectionId: section, line });
+      const t = window.setTimeout(() => setHighlight(null), 2500);
+      return () => window.clearTimeout(t);
+    }
+  }, [song, section, line]);
+
+  const onReveal = useCallback(
+    (key: string) =>
+      setRevealed((prev) => {
+        const n = new Set(prev);
+        if (n.has(key)) n.delete(key);
+        else n.add(key);
+        return n;
+      }),
+    [],
+  );
+
+  const setlistNav = useMemo(() => {
+    if (!playlist) return null;
+    const idx = playlist.songIds.indexOf(id);
+    if (idx < 0) return null;
+    return { idx, total: playlist.songIds.length, prev: playlist.songIds[idx - 1], next: playlist.songIds[idx + 1] };
+  }, [playlist, id]);
+
+  if (song === undefined) return <p className="p-8 text-zinc-500">Loading…</p>;
+  if (song === null)
+    return (
+      <div className="p-8">
+        <EmptyState title="Song not found">
+          <a href="#/" className="underline">Back to library</a>
+        </EmptyState>
+      </div>
+    );
+
+  const transpose = perf?.songId === song.id ? perf.transpose : 0;
+  const capo = perf?.songId === song.id ? perf.capo : song.capo;
+  const shift = performanceShift(song.originalKey, song.capo, transpose, capo);
+  const isChinese = CHINESE_LANGUAGES.includes(song.language);
+  const hasRoman = song.sections.some((s) => s.lines.some((l) => l.tokens.some((t) => t.romanized)));
+
+  return (
+    <article className="mx-auto w-full max-w-4xl px-4 pt-4 pb-56 lg:px-10 lg:pt-8 lg:pb-32">
+      <header className="mb-6">
+        {setlistNav && playlist && (
+          <div className="mb-3 flex items-center gap-2 text-sm text-zinc-500">
+            <a href={`#/playlist/${encodeURIComponent(playlist.id)}`} className="truncate underline-offset-2 hover:underline">
+              {playlist.name}
+            </a>
+            <span>
+              {setlistNav.idx + 1}/{setlistNav.total}
+            </span>
+            <div className="ml-auto flex gap-1">
+              <button
+                type="button"
+                disabled={!setlistNav.prev}
+                onClick={() => setlistNav.prev && navigate({ name: 'song', id: setlistNav.prev, playlist: playlist.id })}
+                className="inline-flex h-9 items-center rounded-lg px-2 hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800"
+              >
+                <ChevronLeft className="size-4" /> Prev
+              </button>
+              <button
+                type="button"
+                disabled={!setlistNav.next}
+                onClick={() => setlistNav.next && navigate({ name: 'song', id: setlistNav.next, playlist: playlist.id })}
+                className="inline-flex h-9 items-center rounded-lg px-2 hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800"
+              >
+                Next <ChevronRight className="size-4" />
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{song.title}</h1>
+            <p className="mt-1 text-zinc-500">{song.artist}</p>
+          </div>
+          <a href={`#/edit/${encodeURIComponent(song.id)}`} aria-label="Edit song" className="rounded-xl p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+            <Pencil className="size-5" />
+          </a>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          <Badge>{song.language}</Badge>
+          <span>
+            Key <strong>{shift.soundingKey}</strong>
+            {transpose !== 0 && <span className="text-zinc-500"> (orig. {song.originalKey})</span>}
+          </span>
+          <span className="text-zinc-500">·</span>
+          <span>{capo ? `Capo ${capo}, play ${shift.playedShapeKey} shapes` : `No capo, ${shift.playedShapeKey} shapes`}</span>
+          {song.bpm && <span className="text-zinc-500">· {song.bpm} bpm{song.timeSignature ? ` · ${song.timeSignature}` : ''}</span>}
+        </div>
+        {song.progressions.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {song.progressions.map((p) => (
+              <a key={p} href={`#/game/progression`} className="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                {p}
+              </a>
+            ))}
+          </div>
+        )}
+        <nav aria-label="Sections" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
+          {song.sections.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => document.getElementById(`sec-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="h-8 shrink-0 rounded-full border border-zinc-300 px-3 text-sm dark:border-zinc-700"
+            >
+              {s.label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <LyricsView
+        song={song}
+        shapeShift={shift.shapeShift}
+        shapeKey={shift.playedShapeKey}
+        scriptMode={isChinese ? scriptMode : 'original'}
+        convert={isChinese ? getConverter(scriptMode) : null}
+        romanMode={romanMode}
+        fontSize={fontSize}
+        revealed={revealed}
+        onReveal={onReveal}
+        highlight={highlight}
+      />
+
+      {song.notes && <p className="mt-10 border-t border-zinc-200 pt-4 text-sm text-zinc-500 dark:border-zinc-800">{song.notes}</p>}
+
+      <PerformanceBar
+        transpose={transpose}
+        setTranspose={(n) => updatePerf({ transpose: Math.max(-11, Math.min(11, n)) })}
+        capo={capo}
+        setCapo={(n) => updatePerf({ capo: n })}
+        soundingKey={shift.soundingKey}
+        playedShapeKey={shift.playedShapeKey}
+        showScript={isChinese}
+        scriptMode={scriptMode}
+        setScriptMode={setScriptMode}
+        showRoman={hasRoman}
+        romanMode={romanMode}
+        setRomanMode={setRomanMode}
+        scrolling={scrolling}
+        setScrolling={setScrolling}
+        speed={speed}
+        setSpeed={setSpeed}
+        fontSize={fontSize}
+        setFontSize={setFontSize}
+      />
+    </article>
+  );
+}

@@ -1,0 +1,221 @@
+/**
+ * Storage abstraction. The UI talks to `storage` (a StorageAdapter), never to
+ * Dexie directly, so a cloud-backed adapter (e.g. Supabase) can be added later
+ * by implementing this interface and wrapping it around the local one.
+ *
+ * Reactivity: the Dexie adapter's reads are tracked by `useLiveQuery`. A remote
+ * adapter should keep writing through to IndexedDB (local-first) and sync in
+ * the background, so the UI keeps working offline.
+ */
+import { db } from '../db/db';
+import type {
+  EntryIndexRow,
+  ImportMode,
+  ImportReport,
+  LibraryBackup,
+  Playlist,
+  Song,
+  SongPrefs,
+} from '../types/song';
+import { uid } from '../utils/text';
+import { validateBackup } from './backupValidation';
+
+export interface StorageAdapter {
+  listSongs(): Promise<Song[]>;
+  getSong(id: string): Promise<Song | undefined>;
+  saveSong(song: Song): Promise<Song>;
+  saveSongs(songs: Song[]): Promise<void>;
+  deleteSong(id: string): Promise<void>;
+
+  listPlaylists(): Promise<Playlist[]>;
+  getPlaylist(id: string): Promise<Playlist | undefined>;
+  createPlaylist(name: string, description?: string): Promise<Playlist>;
+  updatePlaylist(id: string, patch: Partial<Pick<Playlist, 'name' | 'description'>>): Promise<void>;
+  deletePlaylist(id: string): Promise<void>;
+  addToPlaylist(playlistId: string, songIds: string[]): Promise<void>;
+  removeFromPlaylist(playlistId: string, songId: string): Promise<void>;
+  reorderPlaylist(playlistId: string, orderedSongIds: string[]): Promise<void>;
+
+  getPrefs(songId: string): Promise<SongPrefs | undefined>;
+  savePrefs(prefs: Omit<SongPrefs, 'updatedAt'>): Promise<void>;
+  listPrefs(): Promise<SongPrefs[]>;
+
+  queryEntryIndex(letter?: string, language?: string): Promise<EntryIndexRow[]>;
+
+  exportLibrary(): Promise<LibraryBackup>;
+  importLibrary(data: unknown, mode: ImportMode): Promise<ImportReport>;
+
+  getMeta<T>(key: string): Promise<T | undefined>;
+  setMeta<T>(key: string, value: T): Promise<void>;
+}
+
+function indexRows(song: Song) {
+  return song.entryPoints.map((e) => ({ ...e, key: `${song.id}|${e.id}`, songId: song.id, language: song.language }));
+}
+
+export class DexieStorageAdapter implements StorageAdapter {
+  listSongs() {
+    return db.songs.orderBy('title').toArray();
+  }
+  getSong(id: string) {
+    return db.songs.get(id);
+  }
+
+  async saveSong(song: Song) {
+    const saved: Song = { ...song, updatedAt: Date.now() };
+    await db.transaction('rw', db.songs, db.entryIndex, async () => {
+      await db.songs.put(saved);
+      await db.entryIndex.where('songId').equals(saved.id).delete();
+      await db.entryIndex.bulkPut(indexRows(saved));
+    });
+    return saved;
+  }
+
+  async saveSongs(songs: Song[]) {
+    const now = Date.now();
+    await db.transaction('rw', db.songs, db.entryIndex, async () => {
+      for (const s of songs) {
+        const saved = { ...s, updatedAt: now };
+        await db.songs.put(saved);
+        await db.entryIndex.where('songId').equals(s.id).delete();
+        await db.entryIndex.bulkPut(indexRows(saved));
+      }
+    });
+  }
+
+  async deleteSong(id: string) {
+    await db.transaction('rw', [db.songs, db.entryIndex, db.playlists, db.prefs], async () => {
+      await db.songs.delete(id);
+      await db.entryIndex.where('songId').equals(id).delete();
+      await db.prefs.delete(id);
+      const lists = await db.playlists.filter((p) => p.songIds.includes(id)).toArray();
+      for (const p of lists) await db.playlists.put({ ...p, songIds: p.songIds.filter((s) => s !== id), updatedAt: Date.now() });
+    });
+  }
+
+  listPlaylists() {
+    return db.playlists.orderBy('name').toArray();
+  }
+  getPlaylist(id: string) {
+    return db.playlists.get(id);
+  }
+
+  async createPlaylist(name: string, description?: string) {
+    const now = Date.now();
+    const p: Playlist = { id: uid('p_'), name: name.trim() || 'Untitled setlist', description, songIds: [], createdAt: now, updatedAt: now };
+    await db.playlists.add(p);
+    return p;
+  }
+
+  async updatePlaylist(id: string, patch: Partial<Pick<Playlist, 'name' | 'description'>>) {
+    await db.playlists.update(id, { ...patch, updatedAt: Date.now() });
+  }
+
+  async deletePlaylist(id: string) {
+    await db.transaction('rw', db.playlists, db.songs, async () => {
+      await db.playlists.delete(id);
+      await db.songs.where('playlistIds').equals(id).modify((s) => {
+        s.playlistIds = s.playlistIds.filter((p) => p !== id);
+      });
+    });
+  }
+
+  async addToPlaylist(playlistId: string, songIds: string[]) {
+    await db.transaction('rw', db.playlists, db.songs, async () => {
+      const p = await db.playlists.get(playlistId);
+      if (!p) return;
+      const merged = [...p.songIds, ...songIds.filter((s) => !p.songIds.includes(s))];
+      await db.playlists.put({ ...p, songIds: merged, updatedAt: Date.now() });
+      await db.songs.where('id').anyOf(songIds).modify((s) => {
+        if (!s.playlistIds.includes(playlistId)) s.playlistIds = [...s.playlistIds, playlistId];
+      });
+    });
+  }
+
+  async removeFromPlaylist(playlistId: string, songId: string) {
+    await db.transaction('rw', db.playlists, db.songs, async () => {
+      const p = await db.playlists.get(playlistId);
+      if (p) await db.playlists.put({ ...p, songIds: p.songIds.filter((s) => s !== songId), updatedAt: Date.now() });
+      await db.songs.update(songId, (s) => {
+        s.playlistIds = s.playlistIds.filter((x) => x !== playlistId);
+      });
+    });
+  }
+
+  async reorderPlaylist(playlistId: string, orderedSongIds: string[]) {
+    await db.playlists.update(playlistId, { songIds: orderedSongIds, updatedAt: Date.now() });
+  }
+
+  getPrefs(songId: string) {
+    return db.prefs.get(songId);
+  }
+  async savePrefs(prefs: Omit<SongPrefs, 'updatedAt'>) {
+    await db.prefs.put({ ...prefs, updatedAt: Date.now() });
+  }
+  listPrefs() {
+    return db.prefs.toArray();
+  }
+
+  async queryEntryIndex(letter?: string, language?: string): Promise<EntryIndexRow[]> {
+    let rows;
+    if (letter && language) rows = await db.entryIndex.where('[initialLetter+language]').equals([letter, language]).toArray();
+    else if (letter) rows = await db.entryIndex.where('initialLetter').equals(letter).toArray();
+    else if (language) rows = await db.entryIndex.where('language').equals(language).toArray();
+    else rows = await db.entryIndex.toArray();
+    return rows.map(({ key: _key, ...r }) => r);
+  }
+
+  async exportLibrary(): Promise<LibraryBackup> {
+    const [songs, playlists, prefs] = await Promise.all([db.songs.toArray(), db.playlists.toArray(), db.prefs.toArray()]);
+    return { format: 'fretbook-backup', version: 1, exportedAt: new Date().toISOString(), songs, playlists, prefs };
+  }
+
+  async importLibrary(data: unknown, mode: ImportMode): Promise<ImportReport> {
+    const { backup, warnings } = validateBackup(data);
+    const report: ImportReport = { mode, songsAdded: 0, songsUpdated: 0, songsSkipped: 0, playlistsAdded: 0, playlistsUpdated: 0, warnings };
+
+    await db.transaction('rw', [db.songs, db.playlists, db.prefs, db.entryIndex], async () => {
+      if (mode === 'overwrite') {
+        await Promise.all([db.songs.clear(), db.playlists.clear(), db.prefs.clear(), db.entryIndex.clear()]);
+      }
+      for (const song of backup.songs) {
+        const existing = mode === 'merge' ? await db.songs.get(song.id) : undefined;
+        if (existing && existing.updatedAt >= song.updatedAt) {
+          report.songsSkipped++;
+          continue;
+        }
+        if (existing) report.songsUpdated++;
+        else report.songsAdded++;
+        await db.songs.put(song);
+        await db.entryIndex.where('songId').equals(song.id).delete();
+        await db.entryIndex.bulkPut(indexRows(song));
+      }
+      for (const pl of backup.playlists) {
+        const existing = mode === 'merge' ? await db.playlists.get(pl.id) : undefined;
+        if (existing && existing.updatedAt >= pl.updatedAt) continue;
+        if (existing) report.playlistsUpdated++;
+        else report.playlistsAdded++;
+        await db.playlists.put(pl);
+      }
+      for (const pr of backup.prefs) {
+        const existing = mode === 'merge' ? await db.prefs.get(pr.songId) : undefined;
+        if (!existing || existing.updatedAt < pr.updatedAt) await db.prefs.put(pr);
+      }
+      // Rebuild denormalised song.playlistIds from playlist membership so the two never disagree.
+      const allLists = await db.playlists.toArray();
+      await db.songs.toCollection().modify((s) => {
+        s.playlistIds = allLists.filter((p) => p.songIds.includes(s.id)).map((p) => p.id);
+      });
+    });
+    return report;
+  }
+
+  async getMeta<T>(key: string) {
+    return (await db.meta.get(key))?.value as T | undefined;
+  }
+  async setMeta<T>(key: string, value: T) {
+    await db.meta.put({ key, value });
+  }
+}
+
+export const storage: StorageAdapter = new DexieStorageAdapter();
