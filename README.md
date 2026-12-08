@@ -84,4 +84,4 @@ The editor's **Tools** tab keeps the offline helpers: line up chord rows, Tradit
 - **Lyrics copyright.** Seed songs are public-domain/traditional lyrics with original sample arrangements. Online lookup of commercial lyrics needs a licensed source.
 - **Storage on iOS.** Safari can evict data for sites not added to the home screen. Install the app and export backups regularly; the Settings page shows whether storage is persistent.
 - **Sync is manual** (JSON export/import with newest-wins merge by `updatedAt`). Deletions don't propagate through merge; use Overwrite to mirror a device exactly.
-- `npm audit` reports moderate advisories in build-time-only `workbox-build` dependencies (`minimatch`); nothing is shipped to users (`npm audit --omit=dev` is clean).
+- `package.json` overrides `workbox-build`'s `glob` to `^14.0.8` to patch moderate advisories in `glob` and `minimatch` (build-time only). Remove the override once `workbox-build` ships a release that depends on a patched `glob`.
