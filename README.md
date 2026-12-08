@@ -49,7 +49,7 @@ src/
   utils/entryPoints.ts       接歌 entry-point generation
   utils/progressions.ts      Progression normalising and matching (from tags and real chords)
   utils/chinese.ts           Lazy OpenCC conversion with chord-alignment guarantee
-  components/                layout, library, viewer, editor, game, settings, ui
+  components/                layout, library, newsong, viewer, editor, game, settings, ui
 ```
 
 ## Song source format (editor)
@@ -62,7 +62,13 @@ src/
 [Am]さくら|さくら        "|" splits tokens; "+" joins words in an @ line: @ yayoi+no
 ```
 
-Paste chords-above-lyrics text from a tab site into **Import & assist** and it is converted to inline chords, with full-width CJK characters counted correctly.
+**Add a song** offers three paths, all ending in the editor for review before anything is saved:
+
+1. **Search online with AI**: title, artist and language go to `SongAssistant.lookupSong`. Shows "Setup needed" until an LLM backend is connected.
+2. **Import**: paste text or open a `.txt` / ChordPro file. Chords-above-lyrics layouts are converted to inline chords (full-width CJK counted correctly), ChordPro `{title}`/`{key}`/`{capo}` fill the form, and the language is guessed from the script.
+3. **Type it in**: a blank editor.
+
+The editor's **Tools** tab keeps the offline helpers: line up chord rows, Traditional/Simplified conversion, progression detection and auto-romanisation (once a backend is connected).
 
 ## Design decisions worth knowing
 

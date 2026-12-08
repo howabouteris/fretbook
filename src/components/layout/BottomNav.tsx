@@ -6,7 +6,7 @@ import { cx } from '../ui/primitives';
 export function BottomNav({ route }: { route: Route }) {
   const [lastSong] = useLocalSetting<string | null>('lastSong', null);
   const items = [
-    { label: 'Library', icon: Library, href: '#/', active: ['library', 'playlist', 'settings', 'edit'].includes(route.name) },
+    { label: 'Library', icon: Library, href: '#/', active: ['library', 'playlist', 'settings', 'edit', 'new'].includes(route.name) },
     { label: 'Play', icon: Music2, href: lastSong ? `#/song/${encodeURIComponent(lastSong)}` : '#/', active: route.name === 'song' },
     { label: 'Game Mode', icon: Gamepad2, href: '#/game/chain', active: route.name === 'game' },
   ];

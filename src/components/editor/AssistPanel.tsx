@@ -1,20 +1,17 @@
 import { useState } from 'react';
-import { Globe, Languages, ListMusic, Wand2, Waypoints } from 'lucide-react';
+import { Languages, ListMusic, Wand2, Waypoints } from 'lucide-react';
 import type { Song } from '../../types/song';
-import { convertSongScript, getSongAssistant, romanizationUnits, type ImportDraft } from '../../services/aiSongAssistant';
-import { CHINESE_LANGUAGES, isRomanizable, serializeSections } from '../../utils/songSource';
-import { chordsOverLyricsToInline } from '../../utils/songSource';
+import { convertSongScript, getSongAssistant, romanizationUnits } from '../../services/aiSongAssistant';
+import { CHINESE_LANGUAGES, chordsOverLyricsToInline, isRomanizable, serializeSections } from '../../utils/songSource';
 import type { Meta } from './SongEditor';
-import { Button, cx, inputClass } from '../ui/primitives';
+import { Button } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
 
+/** Editor "Tools" tab: offline helpers that rewrite the source. */
 export function AssistPanel({ draft, source, onSource, onMeta }: { draft: Song; source: string; onSource: (s: string) => void; onMeta: (m: Partial<Meta>) => void }) {
   const assistant = getSongAssistant();
   const toast = useToast();
-  const [raw, setRaw] = useState('');
-  const [notes, setNotes] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
-  const [lookup, setLookup] = useState({ title: draft.title, artist: draft.artist });
   const isChinese = CHINESE_LANGUAGES.includes(draft.language);
 
   const run = async (label: string, fn: () => Promise<void>) => {
@@ -28,48 +25,22 @@ export function AssistPanel({ draft, source, onSource, onMeta }: { draft: Song; 
     }
   };
 
-  const applyDraft = (d: ImportDraft, mode: 'replace' | 'append') => {
-    onSource(mode === 'replace' || !source.trim() ? d.source : `${source.trim()}\n\n${d.source}`);
-    const meta: Partial<Meta> = {};
-    if (d.meta.title && !draft.title) meta.title = d.meta.title;
-    if (d.meta.artist && !draft.artist) meta.artist = d.meta.artist;
-    if (d.meta.key) meta.originalKey = d.meta.key;
-    if (d.meta.capo !== undefined) meta.capo = d.meta.capo;
-    if (d.meta.bpm) meta.bpm = String(d.meta.bpm);
-    if (d.progressions.length) meta.progressions = [...new Set([...draft.progressions, ...d.progressions])];
-    if (Object.keys(meta).length) onMeta(meta);
-    setNotes(d.notes);
-  };
-
   const card = 'flex flex-col gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800';
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-zinc-500">
-        Assistant: <strong className="text-zinc-900 dark:text-zinc-100">{assistant.name}</strong>. Everything lands in the editor for you to review before saving.
+        Helpers that rewrite the source on the left. Nothing is saved until you press Save.
       </p>
 
       <section className={card}>
         <h3 className="flex items-center gap-2 font-semibold">
-          <ListMusic className="size-4" /> Paste lyrics & chords
+          <ListMusic className="size-4" /> Line up chord rows
         </h3>
-        <textarea
-          value={raw}
-          onChange={(e) => setRaw(e.target.value)}
-          rows={8}
-          spellCheck={false}
-          placeholder={'Paste chords-above-lyrics, ChordPro or inline [C]chords.\n\nVerse 1:\nG         D\n好一朵美麗的茉莉花'}
-          className={cx(inputClass, 'h-auto py-2 font-mono')}
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" size="sm" disabled={!raw.trim() || !!busy} onClick={() => run('paste', async () => applyDraft(await assistant.cleanPaste(raw, draft.language), 'replace'))}>
-            Clean & replace source
-          </Button>
-          <Button size="sm" disabled={!raw.trim() || !!busy} onClick={() => run('paste', async () => applyDraft(await assistant.cleanPaste(raw, draft.language), 'append'))}>
-            Append
-          </Button>
-          <Button size="sm" variant="ghost" disabled={!source.trim()} onClick={() => onSource(chordsOverLyricsToInline(source))} title="Convert chord lines already in the source">
-            Fix chord lines in source
+        <p className="text-sm text-zinc-500">Pasted chords sitting on their own line above the lyrics? This moves them into place.</p>
+        <div>
+          <Button size="sm" disabled={!source.trim()} onClick={() => onSource(chordsOverLyricsToInline(source))}>
+            Fix chord lines
           </Button>
         </div>
       </section>
@@ -167,38 +138,7 @@ export function AssistPanel({ draft, source, onSource, onMeta }: { draft: Song; 
         </div>
       </section>
 
-      <section className={card}>
-        <h3 className="flex items-center gap-2 font-semibold">
-          <Globe className="size-4" /> Online lookup
-        </h3>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <input className={inputClass} placeholder="Title" value={lookup.title} onChange={(e) => setLookup({ ...lookup, title: e.target.value })} />
-          <input className={inputClass} placeholder="Artist" value={lookup.artist} onChange={(e) => setLookup({ ...lookup, artist: e.target.value })} />
-        </div>
-        <p className="text-sm text-zinc-500">
-          {assistant.capabilities.has('lookup')
-            ? 'Results are a draft: verify chords and lyrics against a source you trust.'
-            : 'Not connected. Lyrics are usually copyrighted, so lookups should go through a licensed source on your own server.'}
-        </p>
-        <div>
-          <Button
-            size="sm"
-            disabled={!assistant.capabilities.has('lookup') || !lookup.title.trim() || !!busy || !navigator.onLine}
-            onClick={() => run('lookup', async () => applyDraft(await assistant.lookupSong({ ...lookup, language: draft.language }), 'replace'))}
-          >
-            Look up
-          </Button>
-        </div>
-      </section>
-
       {busy && <p className="text-sm text-zinc-500" aria-live="polite">Working…</p>}
-      {notes.length > 0 && (
-        <ul className="list-disc rounded-2xl bg-amber-50 py-3 pr-4 pl-8 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-          {notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

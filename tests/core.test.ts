@@ -102,3 +102,15 @@ describe('backup validation', () => {
     expect(warnings.length).toBe(1);
   });
 });
+
+import { guessLanguage } from '../src/utils/languages';
+describe('language guess for import', () => {
+  it('detects scripts, ignoring chord markup', () => {
+    expect(guessLanguage('[G]好一朵美[D]麗的')).toBe('Mandarin');
+    expect(guessLanguage('我哋喺度唱歌')).toBe('Cantonese');
+    expect(guessLanguage('さくら 見わたす限り')).toBe('Japanese');
+    expect(guessLanguage('사랑해요')).toBe('Korean');
+    expect(guessLanguage('[G]Amazing grace')).toBe('English');
+    expect(guessLanguage('[G] [D]')).toBeNull();
+  });
+});

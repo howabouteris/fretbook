@@ -7,6 +7,7 @@ import { LibraryPage } from '../library/LibraryPage';
 import { PlaylistPage } from '../library/PlaylistPage';
 import { SongViewer } from '../viewer/SongViewer';
 import { SongEditor } from '../editor/SongEditor';
+import { NewSongPage } from '../newsong/NewSongPage';
 import { GameMode } from '../game/GameMode';
 import { SettingsPage } from '../settings/SettingsPage';
 import { UpdateBanner } from './UpdateBanner';
@@ -16,7 +17,7 @@ export function AppShell() {
   useTheme();
 
   // Reset scroll on page change (but not when jumping within a song).
-  const pageKey = route.name === 'song' ? `song:${route.id}` : route.name === 'playlist' || route.name === 'edit' ? `${route.name}:${route.id}` : route.name;
+  const pageKey = route.name === 'song' ? `song:${route.id}` : route.name === 'playlist' || route.name === 'edit' ? `${route.name}:${route.id}` : route.name === 'new' ? `new:${route.step}` : route.name;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pageKey]);
@@ -34,6 +35,9 @@ export function AppShell() {
       break;
     case 'edit':
       page = <SongEditor key={route.id} id={route.id} />;
+      break;
+    case 'new':
+      page = <NewSongPage step={route.step} />;
       break;
     case 'game':
       page = <GameMode tab={route.tab} />;

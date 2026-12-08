@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Eye, Keyboard, ListChecks, Save, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, Eye, Keyboard, ListChecks, Save, Trash2, Wrench, X } from 'lucide-react';
 import { useSong } from '../../hooks/useLibrary';
 import { navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
 import { LANGUAGES, ROMANIZATION_SYSTEMS, type Language, type RomanizationSystem, type ScriptVariant, type Song } from '../../types/song';
 import { parseSongSource, serializeSections, splitsHanPerChar } from '../../utils/songSource';
 import { generateEntryPoints } from '../../utils/entryPoints';
-import { ALL_KEYS, diatonicChords, shapeKey } from '../../utils/chords';
+import { ALL_KEYS, diatonicChords, parseKey, shapeKey } from '../../utils/chords';
+import { DEFAULT_ROMANIZATION, defaultScript } from '../../utils/languages';
+import { clearPendingDraft, peekPendingDraft } from '../../services/draftHandoff';
+import type { ImportDraft } from '../../services/aiSongAssistant';
 import { uid } from '../../utils/text';
 import { LyricsView } from '../viewer/LyricsView';
 import { Button, Field, cx, inputClass } from '../ui/primitives';
@@ -31,17 +34,6 @@ export interface Meta {
   notes: string;
 }
 
-const DEFAULT_ROMAN: Partial<Record<Language, RomanizationSystem>> = {
-  Mandarin: 'pinyin',
-  Cantonese: 'jyutping',
-  Hokkien: 'tai-lo',
-  Teochew: 'peng-im',
-  Japanese: 'romaji',
-  Korean: 'revised-romanization',
-  English: 'none',
-  Bahasa: 'none',
-};
-
 const BLANK: Meta = {
   title: '',
   artist: '',
@@ -57,14 +49,32 @@ const BLANK: Meta = {
   notes: '',
 };
 
-const STARTER = `[Verse 1]
-[C]第一句歌[G]詞
-@ dì yī jù gē cí
+type Pane = 'preview' | 'entries' | 'tools';
+
+const SOURCE_PLACEHOLDER = `[Verse 1]
+[C]Type lyrics with [G]chords in brackets
+@ romanisation for the line above (optional)
 
 [Chorus]
-[F]副歌[G]開始`;
+[F]Next section starts with a header`;
 
-type Pane = 'preview' | 'entries' | 'assist';
+/** Meta for a new song, seeded from an AI search / import draft when there is one. */
+function initialMeta(d: ImportDraft | null): Meta {
+  if (!d) return BLANK;
+  const language = d.meta.language ?? BLANK.language;
+  return {
+    ...BLANK,
+    title: d.meta.title ?? '',
+    artist: d.meta.artist ?? '',
+    language,
+    script: defaultScript(language),
+    romanizationSystem: d.meta.romanizationSystem ?? DEFAULT_ROMANIZATION[language],
+    originalKey: d.meta.key && parseKey(d.meta.key) ? d.meta.key : BLANK.originalKey,
+    capo: d.meta.capo ?? 0,
+    bpm: d.meta.bpm ? String(d.meta.bpm) : '',
+    progressions: d.progressions,
+  };
+}
 
 export function SongEditor({ id }: { id: string }) {
   const isNew = id === 'new';
@@ -72,12 +82,18 @@ export function SongEditor({ id }: { id: string }) {
   const toast = useToast();
   const textRef = useRef<HTMLTextAreaElement>(null);
 
-  const [meta, setMeta] = useState<Meta>(BLANK);
-  const [source, setSource] = useState(isNew ? STARTER : '');
+  const [pending] = useState(() => (isNew ? peekPendingDraft() : null));
+  const [meta, setMeta] = useState<Meta>(() => initialMeta(pending));
+  const [source, setSource] = useState(pending?.source ?? '');
+  const [draftNotes, setDraftNotes] = useState<string[]>(pending?.notes ?? []);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [loadedId, setLoadedId] = useState<string | null>(isNew ? 'new' : null);
-  const [dirty, setDirty] = useState(false);
-  const [pane, setPane] = useState<Pane>(isNew ? 'assist' : 'preview');
+  const [dirty, setDirty] = useState(Boolean(pending));
+  const [pane, setPane] = useState<Pane>('preview');
+
+  useEffect(() => {
+    if (isNew) clearPendingDraft();
+  }, [isNew]);
   const [showHelp, setShowHelp] = useState(false);
 
   // Load an existing song into the form once.
@@ -238,6 +254,11 @@ export function SongEditor({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col px-4 pt-4 pb-28 lg:px-6 lg:pt-6 lg:pb-8">
       <header className="mb-4 flex flex-wrap items-center gap-2">
+        {isNew && (
+          <a href="#/new" aria-label="Other ways to add a song" className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+            <ArrowLeft className="size-5" />
+          </a>
+        )}
         <h1 className="mr-auto text-xl font-semibold tracking-tight lg:text-2xl">
           {isNew ? 'New song' : 'Edit song'}
           {dirty && <span className="ml-2 align-middle text-xs font-normal text-amber-600">● unsaved</span>}
@@ -293,6 +314,20 @@ export function SongEditor({ id }: { id: string }) {
         </div>
       )}
 
+      {draftNotes.length > 0 && (
+        <div className="mb-4 flex items-start gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+          <ul className="flex-1 list-disc pl-4">
+            <li className="font-medium">Check the song below, then save.</li>
+            {draftNotes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+          <button type="button" aria-label="Dismiss" onClick={() => setDraftNotes([])} className="rounded p-1 hover:bg-amber-100 dark:hover:bg-amber-500/20">
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
+
       <MetaForm meta={meta} onChange={updateMeta} />
 
       <div className="mt-4 grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
@@ -305,6 +340,7 @@ export function SongEditor({ id }: { id: string }) {
             onKeyDown={onSourceKeyDown}
             spellCheck={false}
             aria-label="Song source"
+            placeholder={SOURCE_PLACEHOLDER}
             className="min-h-[50vh] flex-1 resize-none bg-transparent p-4 font-mono text-[15px] leading-7 focus:outline-none"
           />
           {(parsed.warnings.length > 0 || romanMissing > 0) && (
@@ -323,7 +359,7 @@ export function SongEditor({ id }: { id: string }) {
               [
                 ['preview', 'Preview', Eye],
                 ['entries', `Entry points (${draft.entryPoints.length}/${candidates.length})`, ListChecks],
-                ['assist', 'Import & assist', Sparkles],
+                ['tools', 'Tools', Wrench],
               ] as const
             ).map(([k, label, Icon]) => (
               <button
@@ -362,7 +398,7 @@ export function SongEditor({ id }: { id: string }) {
                 }}
               />
             )}
-            {pane === 'assist' && (
+            {pane === 'tools' && (
               <AssistPanel
                 draft={draft}
                 source={source}
@@ -401,8 +437,8 @@ function MetaForm({ meta, onChange }: { meta: Meta; onChange: (p: Partial<Meta>)
             const language = e.target.value as Language;
             onChange({
               language,
-              romanizationSystem: DEFAULT_ROMAN[language] ?? meta.romanizationSystem,
-              script: splitsHanPerChar(language) ? (meta.script === 'simplified' ? 'simplified' : 'traditional') : language === 'Japanese' ? 'japanese' : language === 'Korean' ? 'hangul' : 'latin',
+              romanizationSystem: DEFAULT_ROMANIZATION[language],
+              script: defaultScript(language, meta.script),
             });
           }}
         >

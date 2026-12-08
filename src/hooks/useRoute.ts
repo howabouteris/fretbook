@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 
+export type NewSongStep = 'choose' | 'ai' | 'import';
+
 export type Route =
   | { name: 'library' }
   | { name: 'playlist'; id: string }
   | { name: 'song'; id: string; section?: string; line?: number; playlist?: string }
   | { name: 'edit'; id: string }
+  | { name: 'new'; step: NewSongStep }
   | { name: 'game'; tab: 'chain' | 'progression' }
   | { name: 'settings' };
 
@@ -26,7 +29,9 @@ export function parseHash(hash: string): Route {
           }
         : { name: 'library' };
     case 'edit':
-      return { name: 'edit', id: parts[1] ?? 'new' };
+      return parts[1] ? { name: 'edit', id: parts[1] } : { name: 'new', step: 'choose' };
+    case 'new':
+      return { name: 'new', step: parts[1] === 'ai' || parts[1] === 'import' ? parts[1] : 'choose' };
     case 'game':
       return { name: 'game', tab: parts[1] === 'progression' ? 'progression' : 'chain' };
     case 'settings':
@@ -52,6 +57,8 @@ export function href(route: Route): string {
     }
     case 'edit':
       return `#/edit/${encodeURIComponent(route.id)}`;
+    case 'new':
+      return route.step === 'choose' ? '#/new' : `#/new/${route.step}`;
     case 'game':
       return `#/game/${route.tab}`;
     case 'settings':

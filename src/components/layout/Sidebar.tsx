@@ -62,8 +62,8 @@ export function Sidebar({ route }: { route: Route }) {
             <Icon className="size-4" aria-hidden /> {label}
           </a>
         ))}
-        <a href="#/edit/new" className="mt-2 flex h-10 items-center gap-3 rounded-xl border border-dashed border-zinc-300 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">
-          <Plus className="size-4" aria-hidden /> New song / import
+        <a href="#/new" className="mt-2 flex h-10 items-center gap-3 rounded-xl border border-dashed border-zinc-300 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">
+          <Plus className="size-4" aria-hidden /> Add a song
         </a>
       </nav>
 
