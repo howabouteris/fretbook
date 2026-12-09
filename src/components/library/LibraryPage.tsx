@@ -6,6 +6,7 @@ import { filterSongs } from '../../utils/search';
 import { storage } from '../../services/storageAdapter';
 import { LANGUAGES, type Song } from '../../types/song';
 import { PRESET_PROGRESSIONS, normaliseProgression } from '../../utils/progressions';
+import { PROGRESS_PARTS, levelLabel } from '../../utils/progress';
 import { generateEntryPoints } from '../../utils/entryPoints';
 import { useToast } from '../ui/Toast';
 import { Badge, Button, Chip, EmptyState, cx, inputClass } from '../ui/primitives';
@@ -18,6 +19,7 @@ export function LibraryPage() {
   const { filters, setFilters, toggleLanguage, reset, activeCount } = useFilters();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkTag, setBulkTag] = useState('');
+  const [selectMode, setSelectMode] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
 
@@ -62,6 +64,16 @@ export function LibraryPage() {
         <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">Library</h1>
         <span className="text-sm text-zinc-500">{songs ? `${results.length} of ${songs.length}` : ''}</span>
         <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (selectMode) setSelected(new Set());
+              setSelectMode((m) => !m);
+            }}
+            className="h-10 rounded-xl px-3 text-sm font-medium hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800"
+          >
+            {selectMode ? 'Done' : 'Select'}
+          </button>
           <a href="#/settings" aria-label="Backup & settings" className="rounded-xl p-2 hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800">
             <Settings className="size-5" />
           </a>
@@ -123,18 +135,52 @@ export function LibraryPage() {
         </div>
       )}
 
+      <div className="mb-3 grid grid-cols-3 gap-2 lg:max-w-xl" role="group" aria-label="Filter by progress">
+        {PROGRESS_PARTS.map((part) => (
+          <select
+            key={part.key}
+            aria-label={`Filter by ${part.label}`}
+            value={filters.progress[part.key]}
+            onChange={(e) =>
+              setFilters({
+                progress: { ...filters.progress, [part.key]: e.target.value },
+              })
+            }
+            className={cx(inputClass, 'h-9 truncate px-2 py-0 text-xs sm:text-sm', filters.progress[part.key] && 'border-zinc-900 dark:border-zinc-100')}
+          >
+            <option value="">{part.label}: any</option>
+            <option value="unset">{part.label}: not rated</option>
+            {part.levels.map((l) => (
+              <option key={l.value} value={l.value}>
+                {part.label}: {l.label}
+              </option>
+            ))}
+          </select>
+        ))}
+      </div>
+
       {activeCount > 0 && (
         <div className="mb-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-          Filtering by {[...filters.languages, filters.progression && `progression ${normaliseProgression(filters.progression)}`, filters.tag && `#${filters.tag}`].filter(Boolean).join(', ')}
+          Filtering by{' '}
+          {[
+            ...filters.languages,
+            filters.progression && `progression ${normaliseProgression(filters.progression)}`,
+            filters.tag && `#${filters.tag}`,
+            ...PROGRESS_PARTS.map((p) =>
+              filters.progress[p.key] === 'unset' ? `${p.label} not rated` : filters.progress[p.key] && `${p.label} ${levelLabel(p.key, filters.progress[p.key])?.toLowerCase()}`,
+            ),
+          ]
+            .filter(Boolean)
+            .join(', ')}
           <button type="button" onClick={reset} className="inline-flex items-center gap-1 underline">
             <X className="size-3" /> clear
           </button>
         </div>
       )}
 
-      {/* Desktop bulk-edit bar */}
+      {/* Bulk-edit bar (phones reach it through Select) */}
       {selected.size > 0 && (
-        <div className="sticky top-2 z-20 mb-3 hidden flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm lg:flex dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="sticky top-2 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
           <Badge>{selected.size} selected</Badge>
           <form
             className="flex items-center gap-1"
@@ -160,23 +206,50 @@ export function LibraryPage() {
               Remove
             </Button>
           </form>
-          <select
-            className={cx(inputClass, 'h-8 w-auto')}
-            value=""
-            aria-label="Add selected to playlist"
-            onChange={async (e) => {
-              if (!e.target.value) return;
-              await storage.addToPlaylist(e.target.value, [...selected]);
-              toast('Added to playlist');
-            }}
-          >
-            <option value="">Add to playlist…</option>
-            {playlists.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
+          <div className="grid w-full grid-cols-2 gap-2 lg:contents">
+            {PROGRESS_PARTS.map((part) => (
+              <select
+                key={part.key}
+                className={cx(inputClass, 'h-8 py-0 text-sm lg:w-auto')}
+                value=""
+                aria-label={`Set ${part.label} for selected`}
+                onChange={async (e) => {
+                  const v = e.target.value;
+                  if (!v) return;
+                  await storage.setSongsProgress([...selected], {
+                    [part.key]: v === 'clear' ? undefined : v,
+                  });
+                  toast(v === 'clear' ? `Cleared ${part.label} on ${selected.size} song(s)` : `${part.label}: ${levelLabel(part.key, v)} on ${selected.size} song(s)`);
+                }}
+              >
+                <option value="">Set {part.label.toLowerCase()}…</option>
+                {part.levels.map((l) => (
+                  <option key={l.value} value={l.value}>
+                    {l.label}
+                  </option>
+                ))}
+                <option value="clear">Clear</option>
+              </select>
             ))}
-          </select>
+            <select
+              className={cx(inputClass, 'h-8 py-0 text-sm lg:w-auto')}
+              value=""
+              aria-label="Add selected to playlist"
+              onChange={async (e) => {
+                if (!e.target.value) return;
+                await storage.addToPlaylist(e.target.value, [...selected]);
+                toast('Added to playlist');
+              }}
+            >
+              <option value="">Add to playlist…</option>
+              {playlists.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <span className="hidden lg:contents">
           <Button
             size="sm"
             variant="ghost"
@@ -185,6 +258,7 @@ export function LibraryPage() {
           >
             <Wand2 className="size-4" /> Rebuild entry points
           </Button>
+          </span>
           <Button
             size="sm"
             variant="ghost"
@@ -210,7 +284,15 @@ export function LibraryPage() {
           >
             <Trash2 className="size-4" /> Delete
           </Button>
-          <button type="button" className="ml-auto p-1 text-zinc-500" onClick={() => setSelected(new Set())} aria-label="Clear selection">
+          <button
+            type="button"
+            className="ml-auto p-1 text-zinc-500"
+            onClick={() => {
+              setSelected(new Set());
+              setSelectMode(false);
+            }}
+            aria-label="Clear selection"
+          >
             <X className="size-4" />
           </button>
         </div>
@@ -220,7 +302,13 @@ export function LibraryPage() {
         <p className="text-zinc-500">Loading…</p>
       ) : results.length === 0 ? (
         <EmptyState title={songs.length ? 'No songs match' : 'Your library is empty'}>
-          {songs.length ? 'Try fewer filters or a different spelling.' : <a href="#/new" className="underline">Add your first song</a>}
+          {songs.length ? (
+            'Try fewer filters or a different spelling.'
+          ) : (
+            <a href="#/new" className="underline">
+              Add your first song
+            </a>
+          )}
         </EmptyState>
       ) : (
         <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -230,7 +318,7 @@ export function LibraryPage() {
                 type="button"
                 aria-label={selected.has(s.id) ? `Deselect ${s.title}` : `Select ${s.title}`}
                 onClick={() => toggle(s.id)}
-                className="hidden p-2 text-zinc-400 hover:text-zinc-900 lg:block dark:hover:text-zinc-100"
+                className={cx(selectMode ? 'block' : 'hidden', 'p-2 text-zinc-400 hover:text-zinc-900 lg:block dark:hover:text-zinc-100')}
               >
                 {selected.has(s.id) ? <CheckSquare className="size-5 text-zinc-900 dark:text-zinc-100" /> : <Square className="size-5" />}
               </button>

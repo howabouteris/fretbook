@@ -8,7 +8,9 @@
  * the background, so the UI keeps working offline.
  */
 import { db } from '../db/db';
+import { applyProgress } from '../utils/progress';
 import type {
+  SongProgress,
   EntryIndexRow,
   ImportMode,
   ImportReport,
@@ -29,6 +31,8 @@ export interface StorageAdapter {
   /** Archive or restore songs. Bumps updatedAt so a merge import carries the change across devices. */
   setSongsArchived(ids: string[], archived: boolean): Promise<void>;
   setPlaylistArchived(id: string, archived: boolean): Promise<void>;
+  /** Update your progress (heard / guitar / vocals) on songs. An undefined value clears that part. */
+  setSongsProgress(ids: string[], patch: Partial<SongProgress>): Promise<void>;
 
   listPlaylists(): Promise<Playlist[]>;
   getPlaylist(id: string): Promise<Playlist | undefined>;
@@ -104,6 +108,19 @@ export class DexieStorageAdapter implements StorageAdapter {
         if (!s) continue;
         const { archivedAt: _drop, ...rest } = s;
         await db.songs.put(archived ? { ...rest, archivedAt: now, updatedAt: now } : { ...rest, updatedAt: now });
+      }
+    });
+  }
+
+  async setSongsProgress(ids: string[], patch: Partial<SongProgress>) {
+    const now = Date.now();
+    await db.transaction('rw', db.songs, async () => {
+      for (const id of ids) {
+        const s = await db.songs.get(id);
+        if (!s) continue;
+        const { progress: _old, ...rest } = s;
+        const progress = applyProgress(s.progress, patch);
+        await db.songs.put(progress ? { ...rest, progress, updatedAt: now } : { ...rest, updatedAt: now });
       }
     });
   }

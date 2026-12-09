@@ -4,6 +4,7 @@ import { useAllSongs, usePlaylist } from '../../hooks/useLibrary';
 import { navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
 import { filterSongs } from '../../utils/search';
+import { EMPTY_PROGRESS_FILTER } from '../../utils/progress';
 import { Badge, Button, EmptyState, IconButton, cx, inputClass } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
 import { SongRow } from './SongRow';
@@ -23,7 +24,7 @@ export function PlaylistPage({ id }: { id: string }) {
 
   const ordered = playlist.songIds.map((sid) => byId.get(sid)).filter((s) => s !== undefined);
   const firstPlayable = ordered.find((s) => !s.archivedAt);
-  const candidates = filterSongs(songs.filter((s) => !s.archivedAt), { query: q, languages: [], progression: '', tag: '', includeRotations: false }).filter(
+  const candidates = filterSongs(songs.filter((s) => !s.archivedAt), { query: q, languages: [], progression: '', tag: '', includeRotations: false, progress: EMPTY_PROGRESS_FILTER }).filter(
     (s) => !playlist.songIds.includes(s.id),
   );
 

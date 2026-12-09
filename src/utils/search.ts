@@ -2,6 +2,7 @@ import type { Song } from '../types/song';
 import type { LibraryFilters } from '../context/FiltersContext';
 import { simplifierReady, simplifyForSearch } from './chinese';
 import { matchProgression } from './progressions';
+import { matchProgress } from './progress';
 import { normaliseForSearch } from './text';
 
 const cache = new WeakMap<Song, string>();
@@ -23,6 +24,7 @@ export function filterSongs(songs: Song[], f: LibraryFilters): Song[] {
   return songs.filter((s) => {
     if (f.languages.length && !f.languages.includes(s.language)) return false;
     if (f.tag && !s.tags.includes(f.tag)) return false;
+    if (f.progress && !matchProgress(s, f.progress)) return false;
     if (f.progression && !matchProgression(s, f.progression, f.includeRotations)) return false;
     if (!terms.length) return true;
     const h = haystack(s);

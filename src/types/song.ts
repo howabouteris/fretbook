@@ -71,6 +71,17 @@ export interface LyricLine {
   phraseStart: boolean;
 }
 
+/** How well you know a song by ear. */
+export type Familiarity = 'new' | 'some' | 'well';
+/** How far along you are with guitar or vocals. */
+export type Skill = 'no' | 'learning' | 'yes';
+/** Your own progress with a song. Each part is optional: unset means "not rated yet". */
+export interface SongProgress {
+  heard?: Familiarity;
+  guitar?: Skill;
+  vocals?: Skill;
+}
+
 export interface SongSection {
   id: string;
   /** Display label, e.g. "Verse 1", "Chorus". */
@@ -121,6 +132,7 @@ export interface Song {
   source?: string;
   /** Set when archived: hidden from Library, search and Game Mode, kept in backups and playlists. */
   archivedAt?: number;
+  progress?: SongProgress;
   createdAt: number;
   updatedAt: number;
 }

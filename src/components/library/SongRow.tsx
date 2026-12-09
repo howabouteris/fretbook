@@ -3,6 +3,7 @@ import type { Song } from '../../types/song';
 import { normaliseProgression } from '../../utils/progressions';
 import { shapeKey } from '../../utils/chords';
 import { Badge, cx } from '../ui/primitives';
+import { ProgressIcons } from '../ui/ProgressIcons';
 
 export function SongRow({ song, highlightProgression, playlistId, className }: { song: Song; highlightProgression?: string; playlistId?: string; className?: string }) {
   const hp = highlightProgression ? normaliseProgression(highlightProgression) : '';
@@ -16,6 +17,7 @@ export function SongRow({ song, highlightProgression, playlistId, className }: {
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
           <Badge>{song.language}</Badge>
+          <ProgressIcons progress={song.progress} />
           <span>
             Key {song.originalKey}
             {song.capo ? ` · Capo ${song.capo} (${shapeKey(song.originalKey, song.capo)} shapes)` : ''}

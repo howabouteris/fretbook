@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArchiveRestore, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
-import { usePlaylist, useSong } from '../../hooks/useLibrary';
+import { usePlaylist, useSong, useSongs } from '../../hooks/useLibrary';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { useConverter } from '../../hooks/useConverters';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -14,6 +14,7 @@ import { Badge, EmptyState } from '../ui/primitives';
 import { LyricsView, type RomanMode } from './LyricsView';
 import { PerformanceBar } from './PerformanceBar';
 import { PlaylistPicker } from './PlaylistPicker';
+import { ProgressPicker } from './ProgressPicker';
 
 interface Props {
   id: string;
@@ -25,6 +26,7 @@ interface Props {
 export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
   const song = useSong(id);
   const playlist = usePlaylist(playlistId);
+  const activeSongs = useSongs();
   const [, setLastSong] = useLocalSetting<string | null>('lastSong', null);
   const [scriptMode, setScriptMode] = useLocalSetting<ScriptMode>('scriptMode', 'original');
   const [romanMode, setRomanMode] = useLocalSetting<RomanMode>('romanMode', 'all');
@@ -94,11 +96,14 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
   );
 
   const setlistNav = useMemo(() => {
-    if (!playlist) return null;
-    const idx = playlist.songIds.indexOf(id);
+    if (!playlist || !activeSongs) return null;
+    // Archived songs are skipped in a set (the current one stays, if it was opened directly).
+    const active = new Set(activeSongs.map((s) => s.id));
+    const ids = playlist.songIds.filter((s) => active.has(s) || s === id);
+    const idx = ids.indexOf(id);
     if (idx < 0) return null;
-    return { idx, total: playlist.songIds.length, prev: playlist.songIds[idx - 1], next: playlist.songIds[idx + 1] };
-  }, [playlist, id]);
+    return { idx, total: ids.length, prev: ids[idx - 1], next: ids[idx + 1] };
+  }, [playlist, activeSongs, id]);
 
   if (song === undefined) return <p className="p-8 text-zinc-500">Loading…</p>;
   if (song === null)
@@ -159,7 +164,10 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{song.title}</h1>
             <p className="mt-1 text-zinc-500">{song.artist}</p>
-            {!song.archivedAt && <PlaylistPicker song={song} />}
+            <div className="flex flex-wrap items-start gap-x-2">
+              <ProgressPicker song={song} />
+              {!song.archivedAt && <PlaylistPicker song={song} />}
+            </div>
           </div>
           <a href={`#/edit/${encodeURIComponent(song.id)}`} aria-label="Edit song" className="rounded-xl p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
             <Pencil className="size-5" />

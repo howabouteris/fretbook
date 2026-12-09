@@ -61,6 +61,19 @@ function entry(v: unknown): EntryPoint | null {
   };
 }
 
+function validateProgress(v: unknown): Song['progress'] {
+  if (!isObj(v)) return undefined;
+  const pick = <T extends string>(x: unknown, ok: readonly T[]) => (ok.includes(x as T) ? (x as T) : undefined);
+  const p: NonNullable<Song['progress']> = {};
+  const heard = pick(v.heard, ['new', 'some', 'well'] as const);
+  const guitar = pick(v.guitar, ['no', 'learning', 'yes'] as const);
+  const vocals = pick(v.vocals, ['no', 'learning', 'yes'] as const);
+  if (heard) p.heard = heard;
+  if (guitar) p.guitar = guitar;
+  if (vocals) p.vocals = vocals;
+  return Object.keys(p).length ? p : undefined;
+}
+
 export function validateSong(v: unknown): Song | null {
   if (!isObj(v) || typeof v.id !== 'string' || typeof v.title !== 'string' || !Array.isArray(v.sections)) return null;
   const now = Date.now();
@@ -87,6 +100,7 @@ export function validateSong(v: unknown): Song | null {
     notes: typeof v.notes === 'string' ? v.notes : undefined,
     source: typeof v.source === 'string' ? v.source : undefined,
     archivedAt: typeof v.archivedAt === 'number' ? v.archivedAt : undefined,
+    progress: validateProgress(v.progress),
     createdAt: num(v.createdAt, now),
     updatedAt: num(v.updatedAt, now),
   };

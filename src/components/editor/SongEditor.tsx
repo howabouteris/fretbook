@@ -153,6 +153,7 @@ export function SongEditor({ id }: { id: string }) {
       notes: meta.notes || undefined,
       source: existing?.source,
       archivedAt: existing?.archivedAt,
+      progress: existing?.progress,
       createdAt: existing?.createdAt ?? now,
       updatedAt: existing?.updatedAt ?? now,
     };
