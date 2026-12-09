@@ -77,10 +77,25 @@ The editor's **Tools** tab keeps the offline helpers: line up chord rows, Tradit
 - **Entry points** are section starts plus phrase starts. Mark continuation lines with `~`. You can untick individual entry points in the editor.
 - **Progression matching** checks both your tags and the actual chords in each section (relative to the shape key, minor keys via their relative major), so it works in any key. Quality is ignored (3 and 3m are both "3").
 
+## AI assistant (optional)
+
+AI search and auto-romanisation go through `api/ai.ts`, a Vercel Function that holds the Gemini key. The browser only sends a passcode.
+
+Set these in Vercel (Project, Settings, Environment Variables), then redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `GEMINI_API_KEY` | Your Gemini key. Mark it Sensitive. Never prefix it with `VITE_`. |
+| `FRETBOOK_PASSCODE` | A long passphrase you choose. Anyone with it can spend your AI credit. |
+| `GEMINI_MODEL` | Optional, defaults to `gemini-3.8-flash`. |
+| `GEMINI_API` | Optional: `platform` (default, `aiplatform.googleapis.com`) or `studio` (`generativelanguage.googleapis.com`), whichever your key is allowed to call. |
+
+Then open Backup & settings, AI assistant, and enter the passcode on each device. `/api/ai` doesn't exist under `npm run dev`; use the deployed site or `vercel dev`.
+
 ## Known limitations
 
 - **No automatic romanisation offline.** Readings are typed on `@` lines or supplied later by an LLM backend. Adding `pinyin-pro` would cover Mandarin offline, but heteronyms (行, 樂, 長) still need review.
-- **LLM integration is a stub by design.** Implement `LlmTransport` against your own server; never ship a provider API key in the PWA bundle.
+- **AI is passcode-gated, not rate-limited.** Keep the passcode private and set a budget alert on the Google Cloud billing account.
 - **Lyrics copyright.** Seed songs are public-domain/traditional lyrics with original sample arrangements. Online lookup of commercial lyrics needs a licensed source.
 - **Storage on iOS.** Safari can evict data for sites not added to the home screen. Install the app and export backups regularly; the Settings page shows whether storage is persistent.
 - **Sync is manual** (JSON export/import with newest-wins merge by `updatedAt`). Deletions don't propagate through merge; use Overwrite to mirror a device exactly.

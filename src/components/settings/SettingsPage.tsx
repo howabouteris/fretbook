@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, HardDrive, Monitor, Moon, RotateCcw, Share2, Sun, Upload } from 'lucide-react';
+import { Download, HardDrive, Monitor, Moon, RotateCcw, Share2, Sparkles, Sun, Upload } from 'lucide-react';
 import { storage } from '../../services/storageAdapter';
 import { restoreSampleSongs } from '../../db/init';
 import { useTheme, type Theme } from '../../hooks/useTheme';
 import { useSongs, usePlaylists } from '../../hooks/useLibrary';
 import type { ImportMode, ImportReport } from '../../types/song';
-import { Button, cx } from '../ui/primitives';
+import { Button, cx, inputClass } from '../ui/primitives';
+import { useLocalSetting } from '../../hooks/useLocalSetting';
+import { AI_PASSCODE_SETTING, configureAssistant, testAiConnection } from '../../services/llmTransport';
 import { useToast } from '../ui/Toast';
 
 function backupFile(json: string) {
@@ -145,6 +147,8 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <AiSection className={section} />
+
       <section className={section}>
         <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold">
           <HardDrive className="size-5" /> Offline storage
@@ -181,5 +185,73 @@ export function SettingsPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+function AiSection({ className }: { className: string }) {
+  const toast = useToast();
+  const [saved, setSaved] = useLocalSetting(AI_PASSCODE_SETTING, '');
+  const [draft, setDraft] = useState(saved);
+  const [busy, setBusy] = useState(false);
+
+  const save = (value: string) => {
+    setSaved(value);
+    configureAssistant(value);
+  };
+
+  return (
+    <section className={className}>
+      <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold">
+        <Sparkles className="size-5" /> AI assistant
+      </h2>
+      <p className="text-sm text-zinc-500">
+        Enter the passcode set on your server to turn on AI search and auto-romanisation on this device. The AI key itself stays on the server. AI results always open in the editor for you to check.
+      </p>
+      <form
+        className="mt-3 flex flex-wrap items-center gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const code = draft.trim();
+          if (!code) return;
+          setBusy(true);
+          try {
+            await testAiConnection(code);
+            save(code);
+            toast('AI connected');
+          } catch (err) {
+            toast(err instanceof Error ? err.message : 'AI test failed', 'error');
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <input
+          type="password"
+          autoComplete="off"
+          aria-label="AI passcode"
+          placeholder="AI passcode"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          className={cx(inputClass, 'w-56')}
+        />
+        <Button size="sm" type="submit" disabled={busy || !draft.trim()}>
+          {busy ? 'Testing…' : 'Test & save'}
+        </Button>
+        {saved && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              save('');
+              setDraft('');
+              toast('AI turned off on this device');
+            }}
+          >
+            Turn off
+          </Button>
+        )}
+      </form>
+      <p className="mt-2 text-sm text-zinc-500">{saved ? 'Status: on for this device.' : 'Status: off (offline helpers only).'}</p>
+    </section>
   );
 }

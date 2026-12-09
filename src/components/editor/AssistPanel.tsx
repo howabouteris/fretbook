@@ -110,7 +110,7 @@ export function AssistPanel({ draft, source, onSource, onMeta }: { draft: Song; 
         <p className="text-sm text-zinc-500">
           {assistant.capabilities.has('romanize')
             ? 'Fills missing readings for every lyric token. Check the results; heteronyms (e.g. 行, 樂) are easy to get wrong.'
-            : 'Needs an LLM backend (see src/services/aiSongAssistant.ts). Until then, type readings on the “@” line under each lyric line.'}
+            : 'Turn on the AI assistant in Backup & settings (needs your AI passcode). Until then, type readings on the “@” line under each lyric line.'}
         </p>
         <div>
           <Button

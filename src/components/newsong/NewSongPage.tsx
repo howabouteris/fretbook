@@ -127,9 +127,13 @@ function AiSearchStep() {
     <Shell back title="Search online with AI" subtitle="The result opens in the editor so you can check every chord and line before saving.">
       {!ready && (
         <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-          <p className="font-medium">AI search isn't connected yet.</p>
+          <p className="font-medium">AI search is off on this device.</p>
           <p className="mt-1">
-            It needs an AI backend on your own server (see <code>src/services/aiSongAssistant.ts</code>). Until then, copy the song from a chord website and use{' '}
+            Turn it on in{' '}
+            <a href="#/settings" className="font-medium underline">
+              Backup & settings
+            </a>{' '}
+            with your AI passcode. Or copy the song from a chord website and use{' '}
             <a href="#/new/import" className="font-medium underline">
               Import
             </a>

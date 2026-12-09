@@ -36,6 +36,8 @@ export default defineConfig({
         // The Simplified -> Traditional OpenCC dictionary chunk is ~1.1 MB; make sure it is precached.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
+        // Never answer the AI endpoint from the service worker.
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
       },
     }),

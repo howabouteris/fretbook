@@ -121,7 +121,7 @@ export async function convertSongScript(sections: SongSection[], to: 'simplified
 // ---------------------------------------------------------------------------
 
 export interface LlmRequest {
-  task: AssistantCapability;
+  task: AssistantCapability | 'test';
   system: string;
   user: string;
   /** JSON schema the response must satisfy (use structured outputs where supported). */
