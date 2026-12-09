@@ -17,6 +17,7 @@ import { useToast } from '../ui/Toast';
 import { EntryPointsPanel } from './EntryPointsPanel';
 import { AssistPanel } from './AssistPanel';
 import { ProgressionInput } from './ProgressionInput';
+import { detectProgressions } from '../../utils/progressions';
 import { SourceToolbar, insertAtCursor, toggleContinuation } from './SourceToolbar';
 
 export interface Meta {
@@ -165,6 +166,8 @@ export function SongEditor({ id }: { id: string }) {
     setDirty(true);
   };
 
+  // Progressions read straight from the chords (offline, no AI needed), offered as one-tap suggestions.
+  const detectedProgressions = useMemo(() => detectProgressions(draft), [draft]);
   const save = useCallback(async () => {
     if (!draft.title) {
       toast('Add a title before saving.', 'error');
@@ -328,7 +331,7 @@ export function SongEditor({ id }: { id: string }) {
         </div>
       )}
 
-      <MetaForm meta={meta} onChange={updateMeta} />
+      <MetaForm meta={meta} onChange={updateMeta} detected={detectedProgressions} />
 
       <div className="mt-4 grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
         <section className="flex min-h-[60vh] flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800">
@@ -416,7 +419,7 @@ export function SongEditor({ id }: { id: string }) {
   );
 }
 
-function MetaForm({ meta, onChange }: { meta: Meta; onChange: (p: Partial<Meta>) => void }) {
+function MetaForm({ meta, onChange, detected }: { meta: Meta; onChange: (p: Partial<Meta>) => void; detected: string[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
       <div className="col-span-2">
@@ -486,7 +489,7 @@ function MetaForm({ meta, onChange }: { meta: Meta; onChange: (p: Partial<Meta>)
       </div>
       <div className="col-span-2 md:col-span-4">
         <Field label="Progressions">
-          <ProgressionInput value={meta.progressions} onChange={(progressions) => onChange({ progressions })} />
+          <ProgressionInput value={meta.progressions} detected={detected} onChange={(progressions) => onChange({ progressions })} />
         </Field>
       </div>
       <div className="col-span-2 md:col-span-4 xl:col-span-8">
