@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Eye, Keyboard, ListChecks, Save, Trash2, Wrench, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Eye, Keyboard, ListChecks, Save, Trash2, Wrench, X } from 'lucide-react';
 import { useSong } from '../../hooks/useLibrary';
 import { navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
@@ -152,6 +152,7 @@ export function SongEditor({ id }: { id: string }) {
       entryPoints: candidates.filter((c) => !excluded.has(c.id)),
       notes: meta.notes || undefined,
       source: existing?.source,
+      archivedAt: existing?.archivedAt,
       createdAt: existing?.createdAt ?? now,
       updatedAt: existing?.updatedAt ?? now,
     };
@@ -269,6 +270,21 @@ export function SongEditor({ id }: { id: string }) {
         <Button variant="ghost" size="sm" onClick={() => setShowHelp((x) => !x)} className="hidden lg:inline-flex">
           <Keyboard className="size-4" /> Shortcuts
         </Button>
+        {!isNew && existing && (
+          <Button
+            variant="ghost"
+            size="sm"
+            title={existing.archivedAt ? 'Show this song in Library and Game Mode again' : 'Hide from Library and Game Mode without deleting'}
+            onClick={async () => {
+              const archive = !existing.archivedAt;
+              await storage.setSongsArchived([id], archive);
+              toast(archive ? `Archived “${meta.title}”. Find it under Archive.` : `Restored “${meta.title}”`);
+              if (archive) navigate({ name: 'library' });
+            }}
+          >
+            {existing.archivedAt ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />} {existing.archivedAt ? 'Restore' : 'Archive'}
+          </Button>
+        )}
         {!isNew && (
           <Button
             variant="ghost"

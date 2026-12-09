@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { ArchiveRestore, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { usePlaylist, useSong } from '../../hooks/useLibrary';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { useConverter } from '../../hooks/useConverters';
@@ -13,6 +13,7 @@ import { CHINESE_LANGUAGES } from '../../utils/songSource';
 import { Badge, EmptyState } from '../ui/primitives';
 import { LyricsView, type RomanMode } from './LyricsView';
 import { PerformanceBar } from './PerformanceBar';
+import { PlaylistPicker } from './PlaylistPicker';
 
 interface Props {
   id: string;
@@ -146,10 +147,19 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
             </div>
           </div>
         )}
+        {song.archivedAt && (
+          <div className="mb-3 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <span className="flex-1">This song is archived. It's hidden from your library and search.</span>
+            <button type="button" onClick={() => void storage.setSongsArchived([song.id], false)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-400 px-2.5 font-medium dark:border-amber-700">
+              <ArchiveRestore className="size-4" /> Restore
+            </button>
+          </div>
+        )}
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{song.title}</h1>
             <p className="mt-1 text-zinc-500">{song.artist}</p>
+            {!song.archivedAt && <PlaylistPicker song={song} />}
           </div>
           <a href={`#/edit/${encodeURIComponent(song.id)}`} aria-label="Edit song" className="rounded-xl p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
             <Pencil className="size-5" />

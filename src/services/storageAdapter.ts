@@ -26,6 +26,9 @@ export interface StorageAdapter {
   saveSong(song: Song): Promise<Song>;
   saveSongs(songs: Song[]): Promise<void>;
   deleteSong(id: string): Promise<void>;
+  /** Archive or restore songs. Bumps updatedAt so a merge import carries the change across devices. */
+  setSongsArchived(ids: string[], archived: boolean): Promise<void>;
+  setPlaylistArchived(id: string, archived: boolean): Promise<void>;
 
   listPlaylists(): Promise<Playlist[]>;
   getPlaylist(id: string): Promise<Playlist | undefined>;
@@ -91,6 +94,26 @@ export class DexieStorageAdapter implements StorageAdapter {
       const lists = await db.playlists.filter((p) => p.songIds.includes(id)).toArray();
       for (const p of lists) await db.playlists.put({ ...p, songIds: p.songIds.filter((s) => s !== id), updatedAt: Date.now() });
     });
+  }
+
+  async setSongsArchived(ids: string[], archived: boolean) {
+    const now = Date.now();
+    await db.transaction('rw', db.songs, async () => {
+      for (const id of ids) {
+        const s = await db.songs.get(id);
+        if (!s) continue;
+        const { archivedAt: _drop, ...rest } = s;
+        await db.songs.put(archived ? { ...rest, archivedAt: now, updatedAt: now } : { ...rest, updatedAt: now });
+      }
+    });
+  }
+
+  async setPlaylistArchived(id: string, archived: boolean) {
+    const p = await db.playlists.get(id);
+    if (!p) return;
+    const now = Date.now();
+    const { archivedAt: _drop, ...rest } = p;
+    await db.playlists.put(archived ? { ...rest, archivedAt: now, updatedAt: now } : { ...rest, updatedAt: now });
   }
 
   listPlaylists() {

@@ -10,6 +10,7 @@ import { SongEditor } from '../editor/SongEditor';
 import { NewSongPage } from '../newsong/NewSongPage';
 import { GameMode } from '../game/GameMode';
 import { SettingsPage } from '../settings/SettingsPage';
+import { ArchivePage } from '../library/ArchivePage';
 import { UpdateBanner } from './UpdateBanner';
 
 export function AppShell() {
@@ -44,6 +45,9 @@ export function AppShell() {
       break;
     case 'settings':
       page = <SettingsPage />;
+      break;
+    case 'archive':
+      page = <ArchivePage />;
       break;
   }
 

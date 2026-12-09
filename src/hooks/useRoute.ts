@@ -9,7 +9,8 @@ export type Route =
   | { name: 'edit'; id: string }
   | { name: 'new'; step: NewSongStep }
   | { name: 'game'; tab: 'chain' | 'progression' }
-  | { name: 'settings' };
+  | { name: 'settings' }
+  | { name: 'archive' };
 
 export function parseHash(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
@@ -36,6 +37,8 @@ export function parseHash(hash: string): Route {
       return { name: 'game', tab: parts[1] === 'progression' ? 'progression' : 'chain' };
     case 'settings':
       return { name: 'settings' };
+    case 'archive':
+      return { name: 'archive' };
     default:
       return { name: 'library' };
   }
@@ -63,6 +66,8 @@ export function href(route: Route): string {
       return `#/game/${route.tab}`;
     case 'settings':
       return '#/settings';
+    case 'archive':
+      return '#/archive';
   }
 }
 

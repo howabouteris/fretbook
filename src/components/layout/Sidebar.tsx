@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Gamepad2, Library, ListMusic, Music2, Plus, Settings, SlidersHorizontal, X } from 'lucide-react';
+import { Archive, Gamepad2, Library, ListMusic, Music2, Plus, Settings, SlidersHorizontal, X } from 'lucide-react';
 import type { Route } from '../../hooks/useRoute';
 import { navigate } from '../../hooks/useRoute';
-import { usePlaylists, useSongs } from '../../hooks/useLibrary';
+import { useAllPlaylists, useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
 import { useFilters } from '../../context/FiltersContext';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { storage } from '../../services/storageAdapter';
@@ -13,6 +13,7 @@ import { Chip, cx, inputClass } from '../ui/primitives';
 export function Sidebar({ route }: { route: Route }) {
   const songs = useSongs() ?? [];
   const playlists = usePlaylists() ?? [];
+  const archivedCount = (useAllSongs() ?? []).filter((s) => s.archivedAt).length + (useAllPlaylists() ?? []).filter((p) => p.archivedAt).length;
   const { filters, setFilters, toggleLanguage, reset, activeCount } = useFilters();
   const [lastSong] = useLocalSetting<string | null>('lastSong', null);
   const [newList, setNewList] = useState<string | null>(null);
@@ -29,6 +30,7 @@ export function Sidebar({ route }: { route: Route }) {
     { label: 'Play', icon: Music2, href: lastSong ? `#/song/${encodeURIComponent(lastSong)}` : '#/', active: route.name === 'song' },
     { label: 'Game Mode', icon: Gamepad2, href: '#/game/chain', active: route.name === 'game' },
     { label: 'Backup & settings', icon: Settings, href: '#/settings', active: route.name === 'settings' },
+    ...(archivedCount ? [{ label: `Archive (${archivedCount})`, icon: Archive, href: '#/archive', active: route.name === 'archive' }] : []),
   ];
 
   const createList = async () => {

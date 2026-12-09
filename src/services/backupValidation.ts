@@ -86,6 +86,7 @@ export function validateSong(v: unknown): Song | null {
     entryPoints: Array.isArray(v.entryPoints) ? v.entryPoints.map(entry).filter((e): e is EntryPoint => e !== null) : [],
     notes: typeof v.notes === 'string' ? v.notes : undefined,
     source: typeof v.source === 'string' ? v.source : undefined,
+    archivedAt: typeof v.archivedAt === 'number' ? v.archivedAt : undefined,
     createdAt: num(v.createdAt, now),
     updatedAt: num(v.updatedAt, now),
   };
@@ -99,6 +100,7 @@ function playlist(v: unknown): Playlist | null {
     name: v.name,
     description: typeof v.description === 'string' ? v.description : undefined,
     songIds: strArr(v.songIds),
+    archivedAt: typeof v.archivedAt === 'number' ? v.archivedAt : undefined,
     createdAt: num(v.createdAt, now),
     updatedAt: num(v.updatedAt, now),
   };

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckSquare, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
+import { Archive, CheckSquare, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
 import { useFilters } from '../../context/FiltersContext';
-import { usePlaylists, useSongs } from '../../hooks/useLibrary';
+import { useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
 import { filterSongs } from '../../utils/search';
 import { storage } from '../../services/storageAdapter';
 import { LANGUAGES, type Song } from '../../types/song';
@@ -13,6 +13,7 @@ import { SongRow } from './SongRow';
 
 export function LibraryPage() {
   const songs = useSongs();
+  const archivedSongs = (useAllSongs() ?? []).filter((s) => s.archivedAt).length;
   const playlists = usePlaylists() ?? [];
   const { filters, setFilters, toggleLanguage, reset, activeCount } = useFilters();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -187,6 +188,18 @@ export function LibraryPage() {
           <Button
             size="sm"
             variant="ghost"
+            title="Hide from Library and Game Mode without deleting"
+            onClick={async () => {
+              await storage.setSongsArchived([...selected], true);
+              toast(`Archived ${selected.size} song(s). Find them under Archive.`);
+              setSelected(new Set());
+            }}
+          >
+            <Archive className="size-4" /> Archive
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
             className="text-red-600"
             onClick={async () => {
               if (!confirm(`Delete ${selected.size} song(s)? Export a backup first if unsure.`)) return;
@@ -225,6 +238,13 @@ export function LibraryPage() {
             </li>
           ))}
         </ul>
+      )}
+      {archivedSongs > 0 && (
+        <p className="mt-6 text-center text-sm text-zinc-500">
+          <a href="#/archive" className="inline-flex items-center gap-1.5 underline">
+            <Archive className="size-4" aria-hidden /> {archivedSongs} archived song{archivedSongs > 1 ? 's' : ''}, view archive
+          </a>
+        </p>
       )}
       <p className="mt-6 hidden text-xs text-zinc-500 lg:block">
         Shortcuts: <kbd>/</kbd> search · <kbd>Ctrl/⌘ A</kbd> select all · <kbd>Esc</kbd> clear selection

@@ -3,7 +3,7 @@ import { Download, HardDrive, Monitor, Moon, RotateCcw, Share2, Sparkles, Sun, U
 import { storage } from '../../services/storageAdapter';
 import { restoreSampleSongs } from '../../db/init';
 import { useTheme, type Theme } from '../../hooks/useTheme';
-import { useSongs, usePlaylists } from '../../hooks/useLibrary';
+import { useAllSongs, useAllPlaylists } from '../../hooks/useLibrary';
 import type { ImportMode, ImportReport } from '../../types/song';
 import { Button, cx, inputClass } from '../ui/primitives';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
@@ -17,8 +17,8 @@ function backupFile(json: string) {
 
 export function SettingsPage() {
   const [theme, setTheme] = useTheme();
-  const songs = useSongs();
-  const playlists = usePlaylists();
+  const songs = useAllSongs();
+  const playlists = useAllPlaylists();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<ImportMode>('merge');

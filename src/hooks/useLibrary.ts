@@ -2,8 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { storage } from '../services/storageAdapter';
 
 // `undefined` = still loading, `null` = not found.
-export const useSongs = () => useLiveQuery(() => storage.listSongs(), []);
+const active = <T extends { archivedAt?: number }>(items: T[]) => items.filter((x) => !x.archivedAt);
+
+/** Songs in use (archived ones hidden). Use `useAllSongs` where archived songs must still appear. */
+export const useSongs = () => useLiveQuery(async () => active(await storage.listSongs()), []);
+export const useAllSongs = () => useLiveQuery(() => storage.listSongs(), []);
 export const useSong = (id: string | undefined) => useLiveQuery(async () => (id ? ((await storage.getSong(id)) ?? null) : null), [id]);
-export const usePlaylists = () => useLiveQuery(() => storage.listPlaylists(), []);
+/** Playlists in use (archived ones hidden). */
+export const usePlaylists = () => useLiveQuery(async () => active(await storage.listPlaylists()), []);
+export const useAllPlaylists = () => useLiveQuery(() => storage.listPlaylists(), []);
 export const usePlaylist = (id: string | undefined) => useLiveQuery(async () => (id ? ((await storage.getPlaylist(id)) ?? null) : null), [id]);
 export const useAllPrefs = () => useLiveQuery(() => storage.listPrefs(), []);

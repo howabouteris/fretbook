@@ -119,6 +119,8 @@ export interface Song {
   entryPoints: EntryPoint[];
   notes?: string;
   source?: string;
+  /** Set when archived: hidden from Library, search and Game Mode, kept in backups and playlists. */
+  archivedAt?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -129,6 +131,8 @@ export interface Playlist {
   description?: string;
   /** Ordered song ids (setlist order). */
   songIds: string[];
+  /** Set when archived: hidden from the sidebar, restorable from the Archive page. */
+  archivedAt?: number;
   createdAt: number;
   updatedAt: number;
 }

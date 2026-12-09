@@ -16,11 +16,13 @@ export function ChainFinder() {
   const [letter, setLetter] = useLocalSetting<string>('game.letter', '');
   const [langs, setLangs] = useLocalSetting<Language[]>('game.languages', []);
   const [syllable, setSyllable] = useState('');
-  const rows = useLiveQuery(() => storage.queryEntryIndex(), []);
+  const allRows = useLiveQuery(() => storage.queryEntryIndex(), []);
   const songs = useSongs();
   const prefs = useAllPrefs();
 
   const songMap = useMemo(() => new Map((songs ?? []).map((s) => [s.id, s])), [songs]);
+  // Archived songs stay indexed (so restoring is instant) but never come up in the game.
+  const rows = useMemo(() => allRows?.filter((r) => songMap.has(r.songId)), [allRows, songMap]);
   const prefMap = useMemo(() => new Map((prefs ?? []).map((p) => [p.songId, p])), [prefs]);
   const languages = useMemo(() => [...new Set((songs ?? []).map((s) => s.language))], [songs]);
 
