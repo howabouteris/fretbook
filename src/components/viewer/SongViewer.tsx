@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArchiveRestore, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { usePlaylist, useSong, useSongs } from '../../hooks/useLibrary';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { useConverter } from '../../hooks/useConverters';
@@ -11,6 +11,7 @@ import { performanceShift } from '../../utils/chords';
 import { getConverter, type ScriptMode } from '../../utils/chinese';
 import { CHINESE_LANGUAGES } from '../../utils/songSource';
 import { Badge, EmptyState } from '../ui/primitives';
+import { useToast } from '../ui/Toast';
 import { LyricsView, type RomanMode } from './LyricsView';
 import { PerformanceBar, ROMAN_OPTIONS, Segmented } from './PerformanceBar';
 import { PlaylistPicker } from './PlaylistPicker';
@@ -25,6 +26,7 @@ interface Props {
 
 export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
   const song = useSong(id);
+  const toast = useToast();
   const playlist = usePlaylist(playlistId);
   const activeSongs = useSongs();
   const [, setLastSong] = useLocalSetting<string | null>('lastSong', null);
@@ -172,6 +174,20 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
           <a href={`#/edit/${encodeURIComponent(song.id)}`} aria-label="Edit song" className="rounded-xl p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
             <Pencil className="size-5" />
           </a>
+          {!song.archivedAt && (
+            <button
+              type="button"
+              aria-label="Archive song"
+              title="Archive: hide from Library and search without deleting"
+              onClick={async () => {
+                await storage.setSongsArchived([song.id], true);
+                toast(`Archived “${song.title}”. Restore it from Archive.`);
+              }}
+              className="rounded-xl p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            >
+              <Archive className="size-5" />
+            </button>
+          )}
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <Badge>{song.language}</Badge>
