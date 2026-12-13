@@ -22,6 +22,8 @@ interface AiRequestBody {
   user?: unknown;
 }
 
+const UPSTREAM_TIMEOUT_MS = 240_000;
+
 const json = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -84,10 +86,15 @@ export default {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(55_000),
+        // Search-grounded lookups can take over a minute. Stay under the function's 300s limit.
+        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
-    } catch {
-      return json(502, { error: 'Could not reach Gemini. Try again.' });
+    } catch (e) {
+      const timedOut = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+      console.error(`ai: ${task} ${timedOut ? 'timed out' : 'fetch failed'}`, e instanceof Error ? e.name : e);
+      return timedOut
+        ? json(504, { error: `Gemini took longer than ${UPSTREAM_TIMEOUT_MS / 1000}s to answer. Try again in a minute.` })
+        : json(502, { error: 'Could not reach Gemini. Try again.' });
     }
 
     const data = (await upstream.json().catch(() => ({}))) as GeminiResponse;
