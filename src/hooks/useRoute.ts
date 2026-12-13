@@ -71,6 +71,25 @@ export function href(route: Route): string {
   }
 }
 
+// The in-app page before the current one, so "Save" can return there.
+let previousHash: string | null = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('hashchange', (e) => {
+    if (e.oldURL) previousHash = new URL(e.oldURL).hash || '#/';
+  });
+}
+
+/**
+ * Leave the current page for the one the user came from (history back), or
+ * `fallback` when the app was opened straight onto this page. Editor and
+ * add-song pages are never returned to.
+ */
+export function goBack(fallback: Route) {
+  const prev = previousHash ? parseHash(previousHash) : null;
+  if (prev && prev.name !== 'edit' && prev.name !== 'new' && history.length > 1) history.back();
+  else navigate(fallback, true);
+}
+
 export function navigate(route: Route, replace = false) {
   const h = href(route);
   if (replace) history.replaceState(null, '', h);

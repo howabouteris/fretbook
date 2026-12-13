@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArchiveRestore, ArrowLeft, Eye, Keyboard, ListChecks, Save, Sparkles, Trash2, Wrench, X } from 'lucide-react';
 import { useSong } from '../../hooks/useLibrary';
-import { navigate } from '../../hooks/useRoute';
+import { goBack, navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
 import { LANGUAGES, ROMANIZATION_SYSTEMS, type Language, type RomanizationSystem, type ScriptVariant, type Song } from '../../types/song';
 import { parseSongSource, serializeSections, splitsHanPerChar } from '../../utils/songSource';
@@ -193,14 +193,15 @@ export function SongEditor({ id }: { id: string }) {
 
   // Progressions read straight from the chords (offline, no AI needed), offered as one-tap suggestions.
   const detectedProgressions = useMemo(() => detectProgressions(draft), [draft]);
-  const save = useCallback(async () => {
+  /** Saves; returns the saved song's id, or null if it couldn't be saved. */
+  const save = useCallback(async (): Promise<string | null> => {
     if (!draft.title) {
       toast('Add a title before saving.', 'error');
-      return;
+      return null;
     }
     if (!draft.sections.length) {
       toast('Add some lyrics before saving.', 'error');
-      return;
+      return null;
     }
     const toSave = { ...draft, id: isNew ? uid('song_') : draft.id };
     const saved = await storage.saveSong(toSave);
@@ -210,7 +211,16 @@ export function SongEditor({ id }: { id: string }) {
       setLoadedId(saved.id);
       navigate({ name: 'edit', id: saved.id }, true);
     }
+    return saved.id;
   }, [draft, isNew, toast]);
+
+  /** Save button: save, then return to where you came from (a new song opens its own page). */
+  const saveAndLeave = async () => {
+    const savedId = await save();
+    if (!savedId) return;
+    if (isNew) navigate({ name: 'song', id: savedId }, true);
+    else goBack({ name: 'song', id: savedId });
+  };
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -221,7 +231,7 @@ export function SongEditor({ id }: { id: string }) {
         void save();
       } else if (mod && e.key === 'Enter') {
         e.preventDefault();
-        void save().then(() => !isNew && navigate({ name: 'song', id }));
+        void save().then((sid) => sid && navigate({ name: 'song', id: sid }, true));
       } else if (mod && e.shiftKey && e.key.toLowerCase() === 'p') {
         e.preventDefault();
         setPane('preview');
@@ -328,15 +338,15 @@ export function SongEditor({ id }: { id: string }) {
             <Eye className="size-4" /> View
           </Button>
         )}
-        <Button variant="primary" onClick={() => void save()}>
-          <Save className="size-4" /> Save <kbd className="hidden text-xs opacity-60 lg:inline">⌘/Ctrl S</kbd>
+        <Button variant="primary" title="Save and go back (Ctrl/⌘ S saves and stays here)" onClick={() => void saveAndLeave()}>
+          <Save className="size-4" /> Save
         </Button>
       </header>
 
       {showHelp && (
         <div className="mb-4 grid gap-x-8 gap-y-1 rounded-2xl border border-zinc-200 p-4 text-sm sm:grid-cols-2 dark:border-zinc-800">
           {[
-            ['Ctrl/⌘ S', 'Save'],
+            ['Ctrl/⌘ S', 'Save and keep editing'],
             ['Ctrl/⌘ Enter', 'Save and open in viewer'],
             ['Ctrl/⌘ K', 'Insert [ ] chord brackets (wraps selection)'],
             ['Alt 1…7', 'Insert diatonic chord I…vii of the shape key'],
