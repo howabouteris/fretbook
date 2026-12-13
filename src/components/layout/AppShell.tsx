@@ -12,6 +12,7 @@ import { GameMode } from '../game/GameMode';
 import { SettingsPage } from '../settings/SettingsPage';
 import { ArchivePage } from '../library/ArchivePage';
 import { UpdateBanner } from './UpdateBanner';
+import { BulkFillStatus } from './BulkFillStatus';
 
 export function AppShell() {
   const route = useRoute();
@@ -59,6 +60,7 @@ export function AppShell() {
       <Sidebar route={route} />
       <main id="main" className="pt-safe min-w-0 flex-1">
         <UpdateBanner />
+        <BulkFillStatus />
         {page}
       </main>
       <BottomNav route={route} />

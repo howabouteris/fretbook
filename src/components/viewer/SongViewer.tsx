@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
 import { usePlaylist, useSong, useSongs } from '../../hooks/useLibrary';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { useConverter } from '../../hooks/useConverters';
@@ -7,6 +7,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAutoScroll } from '../../hooks/useAutoScroll';
 import { navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
+import { AI_CHECK_TAG, markChecked } from '../../services/bulkFill';
 import { performanceShift } from '../../utils/chords';
 import { getConverter, type ScriptMode } from '../../utils/chinese';
 import { CHINESE_LANGUAGES } from '../../utils/songSource';
@@ -159,6 +160,18 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
             <span className="flex-1">This song is archived. It's hidden from your library and search.</span>
             <button type="button" onClick={() => void storage.setSongsArchived([song.id], false)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-amber-400 px-2.5 font-medium dark:border-amber-700">
               <ArchiveRestore className="size-4" /> Restore
+            </button>
+          </div>
+        )}
+        {song.tags.includes(AI_CHECK_TAG) && (
+          <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-900 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-200">
+            <span className="flex-1">Filled in by AI. Play it along with a recording and fix anything that's off in the editor{song.notes ? ' (its sources are in Notes there)' : ''}.</span>
+            <button
+              type="button"
+              onClick={() => void markChecked(song)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-orange-400 px-2.5 font-medium dark:border-orange-700"
+            >
+              <Check className="size-4" /> Mark as checked
             </button>
           </div>
         )}

@@ -222,6 +222,34 @@ export function romanizationUnits(sections: SongSection[]): string[][] {
   return sections.flatMap((s) => s.lines.map((l) => l.tokens.filter(isRomanizable).map((t) => t.text.trim())));
 }
 
+/** Lyric tokens that still need a reading, in order (what to send to `romanize`). */
+export function missingRomanizationUnits(sections: SongSection[]): string[] {
+  return sections.flatMap((s) => s.lines.flatMap((l) => l.tokens.filter((t) => isRomanizable(t) && !t.romanized).map((t) => t.text.trim())));
+}
+
+/** What "Fill with AI" will do to a song: nothing to do means it's skipped without an AI call. */
+export function fillPlan(song: Song): 'lookup' | 'romanise' | 'none' {
+  if (!song.sections.length) return 'lookup';
+  if (song.romanizationSystem !== 'none' && missingRomanizationUnits(song.sections).length) return 'romanise';
+  return 'none';
+}
+
+/** Fill readings from `missingRomanizationUnits` back into the same tokens. Existing readings are kept. */
+export function applyRomanization(sections: SongSection[], readings: string[]): SongSection[] {
+  let i = 0;
+  return sections.map((s) => ({
+    ...s,
+    lines: s.lines.map((l) => ({
+      ...l,
+      tokens: l.tokens.map((t) => {
+        if (!isRomanizable(t) || t.romanized) return t;
+        const r = readings[i++]?.trim();
+        return r ? { ...t, romanized: r } : t;
+      }),
+    })),
+  }));
+}
+
 let current: SongAssistant = new LocalHeuristicAssistant();
 export const getSongAssistant = () => current;
 export const setSongAssistant = (a: SongAssistant) => {

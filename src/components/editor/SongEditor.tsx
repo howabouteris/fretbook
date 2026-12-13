@@ -10,6 +10,7 @@ import { ALL_KEYS, diatonicChords, parseKey, shapeKey } from '../../utils/chords
 import { DEFAULT_ROMANIZATION, defaultScript } from '../../utils/languages';
 import { clearPendingDraft, peekPendingDraft } from '../../services/draftHandoff';
 import { getSongAssistant, type ImportDraft } from '../../services/aiSongAssistant';
+import { AI_CHECK_TAG } from '../../services/bulkFill';
 import { uid } from '../../utils/text';
 import { LyricsView } from '../viewer/LyricsView';
 import { Button, Field, cx, inputClass } from '../ui/primitives';
@@ -203,7 +204,8 @@ export function SongEditor({ id }: { id: string }) {
       toast('Add some lyrics before saving.', 'error');
       return null;
     }
-    const toSave = { ...draft, id: isNew ? uid('song_') : draft.id };
+    // Saving here counts as checking an AI-filled song.
+    const toSave = { ...draft, id: isNew ? uid('song_') : draft.id, tags: draft.tags.filter((t) => t !== AI_CHECK_TAG) };
     const saved = await storage.saveSong(toSave);
     setDirty(false);
     toast(`Saved “${saved.title}” · ${saved.entryPoints.length} entry points`);

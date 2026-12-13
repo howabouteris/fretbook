@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, CheckSquare, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
+import { Archive, CheckSquare, Sparkles, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
 import { useFilters } from '../../context/FiltersContext';
 import { useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
 import { filterSongs } from '../../utils/search';
@@ -8,6 +8,8 @@ import { LANGUAGES, type Song } from '../../types/song';
 import { PRESET_PROGRESSIONS, normaliseProgression } from '../../utils/progressions';
 import { PROGRESS_PARTS, levelLabel } from '../../utils/progress';
 import { generateEntryPoints } from '../../utils/entryPoints';
+import { getSongAssistant } from '../../services/aiSongAssistant';
+import { COST_PER_SONG_USD, fillPlan, startBulkFill, useBulkFill } from '../../services/bulkFill';
 import { useToast } from '../ui/Toast';
 import { Badge, Button, Chip, EmptyState, cx, inputClass } from '../ui/primitives';
 import { SongRow } from './SongRow';
@@ -22,6 +24,30 @@ export function LibraryPage() {
   const [selectMode, setSelectMode] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const fill = useBulkFill();
+  const aiOn = getSongAssistant().capabilities.has('lookup');
+  const fillWithAi = () => {
+    const todo = chosen.filter((s) => fillPlan(s) !== 'none');
+    if (!todo.length) return toast('Those songs already have lyrics and romanisation.');
+    const lookups = todo.filter((s) => fillPlan(s) === 'lookup').length;
+    const romanOnly = todo.length - lookups;
+    const [lo, hi] = COST_PER_SONG_USD;
+    // Romanisation alone is roughly a third of a full lookup.
+    const est = (per: number) => (lookups * per + romanOnly * per * 0.3).toFixed(2);
+    const lines = [
+      `Fill ${todo.length} song(s) with AI?`,
+      '',
+      `${lookups} need lyrics and chords found; ${romanOnly} only need romanisation.`,
+      chosen.length > todo.length ? `${chosen.length - todo.length} already complete will be skipped.` : '',
+      '',
+      `Estimated Gemini cost: about US$${est(lo)} to ${est(hi)} (rough estimate).`,
+      'Results are saved straight away and marked "AI: check me".',
+    ];
+    if (!confirm(lines.filter((l, i) => l || i === 1 || i === 4).join('\n'))) return;
+    void startBulkFill(todo);
+    setSelected(new Set());
+    setSelectMode(false);
+  };
 
   const results = useMemo(() => (songs ? filterSongs(songs, filters) : []), [songs, filters]);
   const allTags = useMemo(() => [...new Set((songs ?? []).flatMap((s) => s.tags))].sort(), [songs]);
@@ -259,6 +285,11 @@ export function LibraryPage() {
             <Wand2 className="size-4" /> Rebuild entry points
           </Button>
           </span>
+          {aiOn && (
+            <Button size="sm" variant="ghost" disabled={fill.running} title="Find lyrics, chords and romanisation for the selected songs" onClick={fillWithAi}>
+              <Sparkles className="size-4" /> {fill.running ? 'AI busy…' : 'Fill with AI'}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="ghost"

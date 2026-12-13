@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Languages, ListMusic, Wand2, Waypoints } from 'lucide-react';
 import type { Song } from '../../types/song';
-import { convertSongScript, getSongAssistant, romanizationUnits } from '../../services/aiSongAssistant';
-import { CHINESE_LANGUAGES, chordsOverLyricsToInline, isRomanizable, serializeSections } from '../../utils/songSource';
+import { applyRomanization, convertSongScript, getSongAssistant, missingRomanizationUnits } from '../../services/aiSongAssistant';
+import { CHINESE_LANGUAGES, chordsOverLyricsToInline, serializeSections } from '../../utils/songSource';
 import type { Meta } from './SongEditor';
 import { Button } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
@@ -118,18 +118,10 @@ export function AssistPanel({ draft, source, onSource, onMeta }: { draft: Song; 
             disabled={!assistant.capabilities.has('romanize') || !!busy || draft.romanizationSystem === 'none'}
             onClick={() =>
               run('roman', async () => {
-                const units = romanizationUnits(draft.sections);
-                const flat = units.flat();
-                const readings = await assistant.romanize({ language: draft.language, system: draft.romanizationSystem, units: flat });
-                let i = 0;
-                const sections = draft.sections.map((s) => ({
-                  ...s,
-                  lines: s.lines.map((l) => ({
-                    ...l,
-                    tokens: l.tokens.map((t) => (isRomanizable(t) ? { ...t, romanized: t.romanized || readings[i++] } : t)),
-                  })),
-                }));
-                onSource(serializeSections(sections, draft.language));
+                const units = missingRomanizationUnits(draft.sections);
+                if (!units.length) return void toast('Every word already has a reading');
+                const readings = await assistant.romanize({ language: draft.language, system: draft.romanizationSystem, units });
+                onSource(serializeSections(applyRomanization(draft.sections, readings), draft.language));
               })
             }
           >
