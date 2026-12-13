@@ -12,7 +12,7 @@ import { getConverter, type ScriptMode } from '../../utils/chinese';
 import { CHINESE_LANGUAGES } from '../../utils/songSource';
 import { Badge, EmptyState } from '../ui/primitives';
 import { LyricsView, type RomanMode } from './LyricsView';
-import { PerformanceBar } from './PerformanceBar';
+import { PerformanceBar, ROMAN_OPTIONS, Segmented } from './PerformanceBar';
 import { PlaylistPicker } from './PlaylistPicker';
 import { ProgressPicker } from './ProgressPicker';
 
@@ -183,6 +183,23 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
           <span>{capo ? `Capo ${capo}, play ${shift.playedShapeKey} shapes` : `No capo, ${shift.playedShapeKey} shapes`}</span>
           {song.bpm && <span className="text-zinc-500">· {song.bpm} bpm{song.timeSignature ? ` · ${song.timeSignature}` : ''}</span>}
         </div>
+        {hasRoman ? (
+          // Phones: keep this one in reach. Desktop has it in the performance bar.
+          <div className="mt-2 flex items-center gap-2 lg:hidden">
+            <span className="text-xs text-zinc-500">Romanisation</span>
+            <Segmented label="Romanisation" value={romanMode} onChange={setRomanMode} options={ROMAN_OPTIONS} />
+          </div>
+        ) : (
+          song.romanizationSystem !== 'none' && (
+            <p className="mt-2 text-sm text-zinc-500">
+              No romanisation saved for this song yet.{' '}
+              <a href={`#/edit/${encodeURIComponent(song.id)}`} className="underline">
+                Add it on the edit page
+              </a>{' '}
+              (type it, or use “Romanise missing readings” if AI is on).
+            </p>
+          )
+        )}
         {song.progressions.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {song.progressions.map((p) => (

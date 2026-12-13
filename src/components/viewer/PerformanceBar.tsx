@@ -42,7 +42,7 @@ function Stepper({ label, caption, value, onDec, onInc, display }: { label: stri
   );
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Array<{ value: T; label: string; title?: string }>; onChange: (v: T) => void }) {
+export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Array<{ value: T; label: string; title?: string }>; onChange: (v: T) => void }) {
   return (
     <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
       {options.map((o) => (
@@ -66,6 +66,12 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
 }
 
 /** Floating performance controls: compact on phones, a full row on larger screens. */
+export const ROMAN_OPTIONS: Array<{ value: RomanMode; label: string; title: string }> = [
+  { value: 'all', label: 'Show', title: 'Show all romanisation' },
+  { value: 'study', label: 'Study', title: 'Tap a word to reveal its romanisation' },
+  { value: 'hidden', label: 'Hide', title: 'Hide romanisation' },
+];
+
 export function PerformanceBar(p: Props) {
   const [expanded, setExpanded] = useState(false);
   const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -89,11 +95,7 @@ export function PerformanceBar(p: Props) {
           label="Romanisation"
           value={p.romanMode}
           onChange={p.setRomanMode}
-          options={[
-            { value: 'all', label: 'Show', title: 'Show all romanisation' },
-            { value: 'study', label: 'Study', title: 'Tap a word to reveal its romanisation' },
-            { value: 'hidden', label: 'Hide', title: 'Hide romanisation' },
-          ]}
+          options={ROMAN_OPTIONS}
         />
       )}
       <label className="flex h-10 items-center gap-2 rounded-xl bg-zinc-100 px-3 text-sm dark:bg-zinc-800">
