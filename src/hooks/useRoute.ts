@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type NewSongStep = 'choose' | 'ai' | 'import';
+export type NewSongStep = 'choose' | 'ai' | 'import' | 'list';
 
 export type Route =
   | { name: 'library' }
@@ -32,7 +32,7 @@ export function parseHash(hash: string): Route {
     case 'edit':
       return parts[1] ? { name: 'edit', id: parts[1] } : { name: 'new', step: 'choose' };
     case 'new':
-      return { name: 'new', step: parts[1] === 'ai' || parts[1] === 'import' ? parts[1] : 'choose' };
+      return { name: 'new', step: parts[1] === 'ai' || parts[1] === 'import' || parts[1] === 'list' ? parts[1] : 'choose' };
     case 'game':
       return { name: 'game', tab: parts[1] === 'progression' ? 'progression' : 'chain' };
     case 'settings':

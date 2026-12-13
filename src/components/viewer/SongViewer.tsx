@@ -190,7 +190,7 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
             <Segmented label="Romanisation" value={romanMode} onChange={setRomanMode} options={ROMAN_OPTIONS} />
           </div>
         ) : (
-          song.romanizationSystem !== 'none' && (
+          song.romanizationSystem !== 'none' && song.sections.length > 0 && (
             <p className="mt-2 text-sm text-zinc-500">
               No romanisation saved for this song yet.{' '}
               <a href={`#/edit/${encodeURIComponent(song.id)}`} className="underline">
@@ -223,18 +223,29 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
         </nav>
       </header>
 
-      <LyricsView
-        song={song}
-        shapeShift={shift.shapeShift}
-        shapeKey={shift.playedShapeKey}
-        scriptMode={isChinese ? scriptMode : 'original'}
-        convert={isChinese ? getConverter(scriptMode) : null}
-        romanMode={romanMode}
-        fontSize={fontSize}
-        revealed={revealed}
-        onReveal={onReveal}
-        highlight={highlight}
-      />
+      {song.sections.length === 0 ? (
+        <div className="mx-auto w-full max-w-3xl px-4 lg:px-8">
+          <EmptyState title="No lyrics yet">
+            <a href={`#/edit/${encodeURIComponent(song.id)}`} className="underline">
+              Open the editor
+            </a>{' '}
+            to paste lyrics and chords, or use “Find lyrics &amp; chords with AI” there.
+          </EmptyState>
+        </div>
+      ) : (
+        <LyricsView
+          song={song}
+          shapeShift={shift.shapeShift}
+          shapeKey={shift.playedShapeKey}
+          scriptMode={isChinese ? scriptMode : 'original'}
+          convert={isChinese ? getConverter(scriptMode) : null}
+          romanMode={romanMode}
+          fontSize={fontSize}
+          revealed={revealed}
+          onReveal={onReveal}
+          highlight={highlight}
+        />
+      )}
 
       {song.notes && <p className="mt-10 border-t border-zinc-200 pt-4 text-sm text-zinc-500 dark:border-zinc-800">{song.notes}</p>}
 

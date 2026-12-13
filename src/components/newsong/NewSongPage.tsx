@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ClipboardPaste, FileUp, Globe, PenLine, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ClipboardPaste, FileUp, Globe, ListPlus, PenLine, Sparkles } from 'lucide-react';
+import { TitleListStep } from './TitleListStep';
 import type { NewSongStep } from '../../hooks/useRoute';
 import { navigate } from '../../hooks/useRoute';
 import { getSongAssistant } from '../../services/aiSongAssistant';
@@ -13,6 +14,12 @@ import { useToast } from '../ui/Toast';
 export function NewSongPage({ step }: { step: NewSongStep }) {
   if (step === 'ai') return <AiSearchStep />;
   if (step === 'import') return <ImportStep />;
+  if (step === 'list')
+    return (
+      <Shell back title="Add a list of songs" subtitle="Paste titles from Google Docs, Keep or anywhere. Each becomes a song you can fill in later.">
+        <TitleListStep />
+      </Shell>
+    );
   return <ChooseStep />;
 }
 
@@ -46,6 +53,12 @@ function ChooseStep() {
       icon: ClipboardPaste,
       title: 'Import',
       body: 'Paste from a chord website or open a .txt / ChordPro file. Chords above lyrics are lined up automatically.',
+    },
+    {
+      href: '#/new/list',
+      icon: ListPlus,
+      title: 'Add a list of titles',
+      body: 'Paste a list of song names (from Google Docs, Keep or Notes) and add them all at once. Lyrics come later.',
     },
     {
       href: '#/edit/new',

@@ -18,6 +18,7 @@ export function SongRow({ song, highlightProgression, playlistId, className }: {
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
           <Badge>{song.language}</Badge>
           <ProgressIcons progress={song.progress} />
+          {song.sections.length === 0 && <span className="rounded bg-amber-100 px-1 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">no lyrics yet</span>}
           <span>
             Key {song.originalKey}
             {song.capo ? ` · Capo ${song.capo} (${shapeKey(song.originalKey, song.capo)} shapes)` : ''}

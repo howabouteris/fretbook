@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArchiveRestore, ArrowLeft, Eye, Keyboard, ListChecks, Save, Trash2, Wrench, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Eye, Keyboard, ListChecks, Save, Sparkles, Trash2, Wrench, X } from 'lucide-react';
 import { useSong } from '../../hooks/useLibrary';
 import { navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
@@ -9,7 +9,7 @@ import { generateEntryPoints } from '../../utils/entryPoints';
 import { ALL_KEYS, diatonicChords, parseKey, shapeKey } from '../../utils/chords';
 import { DEFAULT_ROMANIZATION, defaultScript } from '../../utils/languages';
 import { clearPendingDraft, peekPendingDraft } from '../../services/draftHandoff';
-import type { ImportDraft } from '../../services/aiSongAssistant';
+import { getSongAssistant, type ImportDraft } from '../../services/aiSongAssistant';
 import { uid } from '../../utils/text';
 import { LyricsView } from '../viewer/LyricsView';
 import { Button, Field, cx, inputClass } from '../ui/primitives';
@@ -162,6 +162,29 @@ export function SongEditor({ id }: { id: string }) {
   const updateMeta = (patch: Partial<Meta>) => {
     setMeta((m) => ({ ...m, ...patch }));
     setDirty(true);
+  };
+  const [finding, setFinding] = useState(false);
+  /** Fill an empty song (e.g. one added from a title list) from an AI search, without saving. */
+  const findWithAi = async () => {
+    setFinding(true);
+    try {
+      const d = await getSongAssistant().lookupSong({ title: meta.title, artist: meta.artist || undefined, language: meta.language });
+      setSource(d.source);
+      setMeta((m) => ({
+        ...m,
+        artist: m.artist || d.meta.artist || '',
+        originalKey: d.meta.key && parseKey(d.meta.key) ? d.meta.key : m.originalKey,
+        capo: d.meta.capo ?? m.capo,
+        bpm: m.bpm || (d.meta.bpm ? String(d.meta.bpm) : ''),
+        progressions: [...new Set([...m.progressions, ...d.progressions])],
+      }));
+      setDraftNotes(d.notes);
+      setDirty(true);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'AI search failed', 'error');
+    } finally {
+      setFinding(false);
+    }
   };
   const updateSource = (s: string) => {
     setSource(s);
@@ -331,6 +354,21 @@ export function SongEditor({ id }: { id: string }) {
             Format: <code>[Verse 1]</code> headers · <code>[G]</code> inline chords · <code>@ hǎo yì duǒ</code> romanisation for the line above (<code>_</code> skips a token, <code>+</code> joins words) ·{' '}
             <code>~</code> line continues a sentence · <code>|</code> splits tokens.
           </p>
+        </div>
+      )}
+
+      {!isNew && !source.trim() && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+          <span className="flex-1">No lyrics yet. Paste them into the box below, or let AI find them for you to check.</span>
+          {getSongAssistant().capabilities.has('lookup') ? (
+            <Button size="sm" variant="primary" disabled={finding || !meta.title.trim()} onClick={() => void findWithAi()}>
+              <Sparkles className="size-4" /> {finding ? 'Searching…' : 'Find lyrics & chords with AI'}
+            </Button>
+          ) : (
+            <a href="#/settings" className="underline">
+              Turn on AI in Backup &amp; settings
+            </a>
+          )}
         </div>
       )}
 
