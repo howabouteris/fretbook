@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, HardDrive, Monitor, Moon, RotateCcw, Share2, Sparkles, Sun, Upload } from 'lucide-react';
+import { Download, HardDrive, RefreshCw, Monitor, Moon, RotateCcw, Share2, Sparkles, Sun, Upload } from 'lucide-react';
 import { storage } from '../../services/storageAdapter';
 import { restoreSampleSongs } from '../../db/init';
 import { useTheme, type Theme } from '../../hooks/useTheme';
@@ -9,6 +9,7 @@ import { Button, cx, inputClass } from '../ui/primitives';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { AI_PASSCODE_SETTING, configureAssistant, testAiConnection } from '../../services/llmTransport';
 import { useToast } from '../ui/Toast';
+import { APP_VERSION, BUILD_TIME, getLatestVersion } from '../../services/appUpdate';
 
 function backupFile(json: string) {
   const date = new Date().toISOString().slice(0, 10);
@@ -183,6 +184,18 @@ export function SettingsPage() {
             <RotateCcw className="size-4" /> Restore the 5 sample songs
           </Button>
         </div>
+      </section>
+
+      <section className={section}>
+        <h2 className="mb-1 text-lg font-semibold">App version</h2>
+        <p className="text-sm text-zinc-500">
+          Version <strong className="font-mono text-zinc-900 dark:text-zinc-100">{APP_VERSION}</strong>, built{' '}
+          {BUILD_TIME.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}. Updates install by themselves when you
+          come back to the app. Missing a new feature? Tap below.
+        </p>
+        <Button size="sm" className="mt-3" onClick={() => void getLatestVersion()}>
+          <RefreshCw className="size-4" /> Get latest version
+        </Button>
       </section>
     </div>
   );

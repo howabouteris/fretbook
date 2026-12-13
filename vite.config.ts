@@ -4,6 +4,11 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  define: {
+    // Shown in Backup & settings so you can tell which version a device is running.
+    __APP_VERSION__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'dev').slice(0, 7)),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   build: {
     // cn2t (Simplified -> Traditional dictionary) is ~1.1 MB by design and lazy-loaded.
     chunkSizeWarningLimit: 1200,
@@ -39,6 +44,11 @@ export default defineConfig({
         // Never answer the AI endpoint from the service worker.
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // Activate a new version straight away. The plugin only sets these itself when it injects the
+        // registration; we register in src/services/appUpdate.ts, so without them updates waited until
+        // every copy of the app was fully closed, which on a phone is almost never.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],
