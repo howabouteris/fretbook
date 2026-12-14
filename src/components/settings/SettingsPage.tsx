@@ -9,6 +9,7 @@ import { Button, cx, inputClass } from '../ui/primitives';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { AI_PASSCODE_SETTING, configureAssistant, testAiConnection } from '../../services/llmTransport';
 import { useToast } from '../ui/Toast';
+import { AUTO_ROMANISE_SETTING } from '../../services/bulkFill';
 import { APP_VERSION, BUILD_TIME, getLatestVersion } from '../../services/appUpdate';
 
 function backupFile(json: string) {
@@ -206,6 +207,7 @@ function AiSection({ className }: { className: string }) {
   const [saved, setSaved] = useLocalSetting(AI_PASSCODE_SETTING, '');
   const [draft, setDraft] = useState(saved);
   const [busy, setBusy] = useState(false);
+  const [autoRomanise, setAutoRomanise] = useLocalSetting<boolean>(AUTO_ROMANISE_SETTING, true);
 
   const save = (value: string) => {
     setSaved(value);
@@ -265,6 +267,15 @@ function AiSection({ className }: { className: string }) {
         )}
       </form>
       <p className="mt-2 text-sm text-zinc-500">{saved ? 'Status: on for this device.' : 'Status: off (offline helpers only).'}</p>
+      {saved && (
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5" checked={autoRomanise} onChange={(e) => setAutoRomanise(e.target.checked)} />
+          <span>
+            Auto-romanise when I save a song
+            <span className="block text-zinc-500">Missing readings are filled in the background and the song is marked “AI: check me”. Costs roughly 1 to 2 US cents per song (estimate).</span>
+          </span>
+        </label>
+      )}
     </section>
   );
 }

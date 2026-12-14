@@ -13,6 +13,9 @@ import { storage } from './storageAdapter';
 /** Tag on songs filled by AI and not yet checked by you. Saving in the editor, or "Mark as checked", removes it. */
 export const AI_CHECK_TAG = 'ai-check';
 
+/** Device setting (useLocalSetting key): romanise missing readings in the background after you save a song. */
+export const AUTO_ROMANISE_SETTING = 'ai.autoRomanise';
+
 /** Rough Gemini cost per song in US dollars (lyrics + chords + romanisation), from list prices. An estimate, not a quote. */
 export const COST_PER_SONG_USD = [0.04, 0.1] as const;
 
@@ -57,8 +60,8 @@ export const dismissBulkFill = () => {
 };
 
 /** Fill songs one at a time: find lyrics and chords for empty ones, then add missing romanisation. Saves each as it goes. */
-export async function startBulkFill(songs: Song[]) {
-  if (state.running) return;
+export async function startBulkFill(songs: Song[]): Promise<boolean> {
+  if (state.running) return false;
   stopRequested = false;
   set({ running: true, total: songs.length, results: [], current: undefined, stopped: undefined });
   const assistant = getSongAssistant();
@@ -136,6 +139,7 @@ export async function startBulkFill(songs: Song[]) {
     }
   }
   set({ running: false, current: undefined });
+  return true;
 }
 
 /** Timeouts, rate limits and dropped connections usually pass, so try once more after a pause. */

@@ -9,8 +9,9 @@ import { generateEntryPoints } from '../../utils/entryPoints';
 import { ALL_KEYS, diatonicChords, parseKey, shapeKey } from '../../utils/chords';
 import { DEFAULT_ROMANIZATION, defaultScript } from '../../utils/languages';
 import { clearPendingDraft, peekPendingDraft } from '../../services/draftHandoff';
-import { getSongAssistant, type ImportDraft } from '../../services/aiSongAssistant';
-import { AI_CHECK_TAG } from '../../services/bulkFill';
+import { applyRomanization, getSongAssistant, missingRomanizationUnits, type ImportDraft } from '../../services/aiSongAssistant';
+import { AI_CHECK_TAG, AUTO_ROMANISE_SETTING, startBulkFill } from '../../services/bulkFill';
+import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { uid } from '../../utils/text';
 import { LyricsView } from '../viewer/LyricsView';
 import { Button, Field, cx, inputClass } from '../ui/primitives';
@@ -164,13 +165,30 @@ export function SongEditor({ id }: { id: string }) {
     setMeta((m) => ({ ...m, ...patch }));
     setDirty(true);
   };
-  const [finding, setFinding] = useState(false);
-  /** Fill an empty song (e.g. one added from a title list) from an AI search, without saving. */
+  const [finding, setFinding] = useState<false | 'lyrics' | 'roman'>(false);
+  const [autoRomanise] = useLocalSetting<boolean>(AUTO_ROMANISE_SETTING, true);
+  /** Fill an empty song (e.g. one added from a title list) from an AI search, then add romanisation. Doesn't save. */
   const findWithAi = async () => {
-    setFinding(true);
+    setFinding('lyrics');
     try {
-      const d = await getSongAssistant().lookupSong({ title: meta.title, artist: meta.artist || undefined, language: meta.language });
-      setSource(d.source);
+      const assistant = getSongAssistant();
+      const d = await assistant.lookupSong({ title: meta.title, artist: meta.artist || undefined, language: meta.language });
+      let src = d.source;
+      const notes = [...d.notes];
+      if (meta.romanizationSystem !== 'none' && assistant.capabilities.has('romanize')) {
+        const sections = parseSongSource(src, meta.language).sections;
+        const units = missingRomanizationUnits(sections);
+        if (units.length) {
+          setFinding('roman');
+          try {
+            const readings = await assistant.romanize({ language: meta.language, system: meta.romanizationSystem, units });
+            src = serializeSections(applyRomanization(sections, readings), meta.language);
+          } catch (e) {
+            notes.unshift(`Romanisation didn't come through (${e instanceof Error ? e.message : 'AI error'}). Use Tools > Romanise missing readings.`);
+          }
+        }
+      }
+      setSource(src);
       setMeta((m) => ({
         ...m,
         artist: m.artist || d.meta.artist || '',
@@ -179,7 +197,7 @@ export function SongEditor({ id }: { id: string }) {
         bpm: m.bpm || (d.meta.bpm ? String(d.meta.bpm) : ''),
         progressions: [...new Set([...m.progressions, ...d.progressions])],
       }));
-      setDraftNotes(d.notes);
+      setDraftNotes(notes);
       setDirty(true);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'AI search failed', 'error');
@@ -208,13 +226,20 @@ export function SongEditor({ id }: { id: string }) {
     const toSave = { ...draft, id: isNew ? uid('song_') : draft.id, tags: draft.tags.filter((t) => t !== AI_CHECK_TAG) };
     const saved = await storage.saveSong(toSave);
     setDirty(false);
-    toast(`Saved “${saved.title}” · ${saved.entryPoints.length} entry points`);
+    // Fill any missing readings in the background; the floating AI panel shows progress.
+    const romaniseLater =
+      autoRomanise &&
+      saved.romanizationSystem !== 'none' &&
+      getSongAssistant().capabilities.has('romanize') &&
+      missingRomanizationUnits(saved.sections).length > 0;
+    toast(`Saved “${saved.title}”${romaniseLater ? ' · adding romanisation…' : ` · ${saved.entryPoints.length} entry points`}`);
+    if (romaniseLater) void startBulkFill([saved]);
     if (isNew) {
       setLoadedId(saved.id);
       navigate({ name: 'edit', id: saved.id }, true);
     }
     return saved.id;
-  }, [draft, isNew, toast]);
+  }, [draft, isNew, toast, autoRomanise]);
 
   /** Save button: save, then return to where you came from (a new song opens its own page). */
   const saveAndLeave = async () => {
@@ -373,8 +398,8 @@ export function SongEditor({ id }: { id: string }) {
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
           <span className="flex-1">No lyrics yet. Paste them into the box below, or let AI find them for you to check.</span>
           {getSongAssistant().capabilities.has('lookup') ? (
-            <Button size="sm" variant="primary" disabled={finding || !meta.title.trim()} onClick={() => void findWithAi()}>
-              <Sparkles className="size-4" /> {finding ? 'Searching…' : 'Find lyrics & chords with AI'}
+            <Button size="sm" variant="primary" disabled={!!finding || !meta.title.trim()} onClick={() => void findWithAi()}>
+              <Sparkles className="size-4" /> {finding === 'lyrics' ? 'Searching…' : finding === 'roman' ? 'Adding romanisation…' : 'Find lyrics & chords with AI'}
             </Button>
           ) : (
             <a href="#/settings" className="underline">
