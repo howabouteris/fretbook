@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, CheckSquare, Sparkles, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
+import { Archive, ArrowUpDown, CheckSquare, Sparkles, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
 import { useFilters } from '../../context/FiltersContext';
 import { useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
 import { filterSongs } from '../../utils/search';
@@ -14,6 +14,8 @@ import { useToast } from '../ui/Toast';
 import { Badge, Button, Chip, EmptyState, cx, inputClass } from '../ui/primitives';
 import { SongRow } from './SongRow';
 import { cleanTitle } from '../../utils/titleList';
+import { SORT_OPTIONS, sortSongs, type SortMode } from '../../utils/sort';
+import { useLocalSetting } from '../../hooks/useLocalSetting';
 
 export function LibraryPage() {
   const songs = useSongs();
@@ -61,7 +63,8 @@ export function LibraryPage() {
     setSelectMode(false);
   };
 
-  const results = useMemo(() => (songs ? filterSongs(songs, filters) : []), [songs, filters]);
+  const [sort, setSort] = useLocalSetting<SortMode>('library.sort', 'title');
+  const results = useMemo(() => (songs ? sortSongs(filterSongs(songs, filters), sort) : []), [songs, filters, sort]);
   const allTags = useMemo(() => [...new Set((songs ?? []).flatMap((s) => s.tags))].sort(), [songs]);
   const languagesInUse = useMemo(() => LANGUAGES.filter((l) => songs?.some((s) => s.language === l)), [songs]);
 
@@ -184,7 +187,8 @@ export function LibraryPage() {
         </div>
       )}
 
-      <div className="mb-3 grid grid-cols-3 gap-2 lg:max-w-xl" role="group" aria-label="Filter by progress">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 lg:max-w-xl" role="group" aria-label="Filter by progress">
         {PROGRESS_PARTS.map((part) => (
           <select
             key={part.key}
@@ -206,6 +210,18 @@ export function LibraryPage() {
             ))}
           </select>
         ))}
+      </div>
+        <label className="flex w-full items-center gap-2 text-sm text-zinc-500 sm:ml-auto sm:w-auto">
+          <ArrowUpDown className="size-4 shrink-0" aria-hidden />
+          <span className="sr-only">Sort songs</span>
+          <select aria-label="Sort songs" value={sort} onChange={(e) => setSort(e.target.value as SortMode)} className={cx(inputClass, 'h-9 py-0 text-xs text-zinc-900 sm:w-48 sm:text-sm dark:text-zinc-100')}>
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                Sort: {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {activeCount > 0 && (
