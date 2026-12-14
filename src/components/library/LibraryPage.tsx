@@ -13,10 +13,21 @@ import { COST_PER_SONG_USD, fillPlan, startBulkFill, useBulkFill } from '../../s
 import { useToast } from '../ui/Toast';
 import { Badge, Button, Chip, EmptyState, cx, inputClass } from '../ui/primitives';
 import { SongRow } from './SongRow';
+import { cleanTitle } from '../../utils/titleList';
 
 export function LibraryPage() {
   const songs = useSongs();
-  const archivedSongs = (useAllSongs() ?? []).filter((s) => s.archivedAt).length;
+  const allSongs = useAllSongs();
+  const archivedSongs = (allSongs ?? []).filter((s) => s.archivedAt).length;
+  // Titles (or artists) wrapped in 《》, 「」 or quotes, usually from a pasted list.
+  const untidy = useMemo(() => (allSongs ?? []).filter((s) => cleanTitle(s.title) !== s.title || cleanTitle(s.artist) !== s.artist), [allSongs]);
+  const tidyTitles = async () => {
+    const examples = untidy.slice(0, 3).map((s) => `${s.title} → ${cleanTitle(s.title)}`);
+    if (!confirm(`Remove the brackets or quotes around ${untidy.length} song title(s)?\n\n${examples.join('\n')}${untidy.length > 3 ? '\n…' : ''}`)) return;
+    // Leave the song AI is filling right now; it would otherwise see the edit and skip its save.
+    await storage.saveSongs(untidy.filter((s) => s.id !== fill.currentId).map((s) => ({ ...s, title: cleanTitle(s.title), artist: cleanTitle(s.artist) })));
+    toast(`Tidied ${untidy.length} title${untidy.length === 1 ? '' : 's'}`);
+  };
   const playlists = usePlaylists() ?? [];
   const { filters, setFilters, toggleLanguage, reset, activeCount } = useFilters();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -109,6 +120,17 @@ export function LibraryPage() {
           </a>
         </div>
       </header>
+
+      {untidy.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800/60">
+          <span className="flex-1">
+            {untidy.length} song title{untidy.length === 1 ? ' has' : 's have'} brackets or quotes around {untidy.length === 1 ? 'it' : 'them'}, like {untidy[0]!.title}.
+          </span>
+          <Button size="sm" onClick={() => void tidyTitles()}>
+            <Wand2 className="size-4" /> Tidy titles
+          </Button>
+        </div>
+      )}
 
       <div className="relative mb-3">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-zinc-400" aria-hidden />
