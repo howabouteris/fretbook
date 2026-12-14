@@ -149,6 +149,29 @@ export interface Playlist {
   updatedAt: number;
 }
 
+/** One piece of a medley: a section of a song, linked (edits to the song show up here). */
+export interface MedleyPart {
+  id: string;
+  songId: string;
+  sectionId: string;
+}
+
+/** A medley / mashup: sections from different songs, all played in one shared key. */
+export interface Medley {
+  id: string;
+  name: string;
+  description?: string;
+  /** Sounding key every part is transposed to. */
+  key: string;
+  /** Capo for the whole medley (chord shapes follow it). */
+  capo: number;
+  /** Progression the medley was built around, e.g. the Canon. Informational. */
+  progression?: string;
+  parts: MedleyPart[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 /** Per-song performance preferences, remembered between sessions. */
 export interface SongPrefs {
   songId: string;
@@ -171,6 +194,8 @@ export interface LibraryBackup {
   songs: Song[];
   playlists: Playlist[];
   prefs: SongPrefs[];
+  /** Added later; older backups have none. */
+  medleys?: Medley[];
 }
 
 export type ImportMode = 'merge' | 'overwrite';
@@ -182,5 +207,6 @@ export interface ImportReport {
   songsSkipped: number;
   playlistsAdded: number;
   playlistsUpdated: number;
+  medleysAdded?: number;
   warnings: string[];
 }

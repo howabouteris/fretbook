@@ -7,6 +7,7 @@ import { playedChord } from '../../utils/perf';
 import { chordAtLineStart } from '../../utils/entryPoints';
 import type { Song, SongPrefs } from '../../types/song';
 import { Chip, EmptyState, cx, inputClass } from '../ui/primitives';
+import { newMedley } from '../medley/MedleysPage';
 
 export function ProgressionChallenge() {
   const [prog, setProg] = useLocalSetting<string>('game.progression', '4-5-3-6');
@@ -54,6 +55,11 @@ export function ProgressionChallenge() {
 
       <p className="text-sm text-zinc-500" aria-live="polite">
         <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">{normalised || '—'}</span> · {matches.length} song{matches.length === 1 ? '' : 's'}, any key
+        {matches.length > 1 && (
+          <button type="button" onClick={() => void newMedley('canon', normalised)} className="ml-2 underline">
+            Build a medley from these
+          </button>
+        )}
       </p>
 
       {normalised.split('-').length < 2 ? (

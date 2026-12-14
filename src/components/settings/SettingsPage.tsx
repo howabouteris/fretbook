@@ -114,7 +114,7 @@ export function SettingsPage() {
           {report && (
             <div className="mt-3 rounded-xl bg-zinc-50 p-3 text-sm dark:bg-zinc-900">
               {report.mode === 'overwrite' ? 'Replaced library: ' : ''}
-              {report.songsAdded} added, {report.songsUpdated} updated, {report.songsSkipped} unchanged (already newer here). Playlists: {report.playlistsAdded} added, {report.playlistsUpdated} updated.
+              {report.songsAdded} added, {report.songsUpdated} updated, {report.songsSkipped} unchanged (already newer here). Playlists: {report.playlistsAdded} added, {report.playlistsUpdated} updated.{report.medleysAdded ? ` Medleys: ${report.medleysAdded} added.` : ''}
               {report.warnings.map((w) => (
                 <div key={w} className="text-amber-700 dark:text-amber-400">
                   {w}

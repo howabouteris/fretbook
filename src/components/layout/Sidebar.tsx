@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Archive, Gamepad2, Library, ListMusic, Music2, Plus, Settings, SlidersHorizontal, X } from 'lucide-react';
+import { Archive, Gamepad2, Layers, Library, ListMusic, Music2, Plus, Settings, SlidersHorizontal, X } from 'lucide-react';
 import type { Route } from '../../hooks/useRoute';
 import { navigate } from '../../hooks/useRoute';
 import { useAllPlaylists, useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
@@ -29,6 +29,7 @@ export function Sidebar({ route }: { route: Route }) {
     { label: 'Library', icon: Library, href: '#/', active: route.name === 'library' },
     { label: 'Play', icon: Music2, href: lastSong ? `#/song/${encodeURIComponent(lastSong)}` : '#/', active: route.name === 'song' },
     { label: 'Game Mode', icon: Gamepad2, href: '#/game/chain', active: route.name === 'game' },
+    { label: 'Medleys', icon: Layers, href: '#/medleys', active: route.name === 'medleys' || route.name === 'medley' || route.name === 'medleyEdit' },
     { label: 'Backup & settings', icon: Settings, href: '#/settings', active: route.name === 'settings' },
     ...(archivedCount ? [{ label: `Archive (${archivedCount})`, icon: Archive, href: '#/archive', active: route.name === 'archive' }] : []),
   ];

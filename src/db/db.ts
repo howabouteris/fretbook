@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { EntryIndexRow, Playlist, Song, SongPrefs } from '../types/song';
+import type { EntryIndexRow, Medley, Playlist, Song, SongPrefs } from '../types/song';
 
 export interface MetaRow {
   key: string;
@@ -13,6 +13,7 @@ export class FretbookDB extends Dexie {
   /** Flattened Game Mode index, rebuilt from `song.entryPoints` on every save. */
   entryIndex!: EntityTable<EntryIndexRow & { key: string }, 'key'>;
   meta!: EntityTable<MetaRow, 'key'>;
+  medleys!: EntityTable<Medley, 'id'>;
 
   constructor() {
     super('fretbook');
@@ -23,6 +24,7 @@ export class FretbookDB extends Dexie {
       entryIndex: 'key, songId, initialLetter, language, [initialLetter+language]',
       meta: 'key',
     });
+    this.version(2).stores({ medleys: 'id, name, updatedAt' });
   }
 }
 

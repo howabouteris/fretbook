@@ -13,3 +13,5 @@ export const usePlaylists = () => useLiveQuery(async () => active(await storage.
 export const useAllPlaylists = () => useLiveQuery(() => storage.listPlaylists(), []);
 export const usePlaylist = (id: string | undefined) => useLiveQuery(async () => (id ? ((await storage.getPlaylist(id)) ?? null) : null), [id]);
 export const useAllPrefs = () => useLiveQuery(() => storage.listPrefs(), []);
+export const useMedleys = () => useLiveQuery(() => storage.listMedleys(), []);
+export const useMedley = (id: string | undefined) => useLiveQuery(async () => (id ? ((await storage.getMedley(id)) ?? null) : null), [id]);

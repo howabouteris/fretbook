@@ -10,7 +10,10 @@ export type Route =
   | { name: 'new'; step: NewSongStep }
   | { name: 'game'; tab: 'chain' | 'progression' }
   | { name: 'settings' }
-  | { name: 'archive' };
+  | { name: 'archive' }
+  | { name: 'medleys' }
+  | { name: 'medley'; id: string }
+  | { name: 'medleyEdit'; id: string };
 
 export function parseHash(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#/, '').split('?');
@@ -39,6 +42,11 @@ export function parseHash(hash: string): Route {
       return { name: 'settings' };
     case 'archive':
       return { name: 'archive' };
+    case 'medleys':
+      return { name: 'medleys' };
+    case 'medley':
+      if (!parts[1]) return { name: 'medleys' };
+      return parts[2] === 'edit' ? { name: 'medleyEdit', id: parts[1] } : { name: 'medley', id: parts[1] };
     default:
       return { name: 'library' };
   }
@@ -68,6 +76,12 @@ export function href(route: Route): string {
       return '#/settings';
     case 'archive':
       return '#/archive';
+    case 'medleys':
+      return '#/medleys';
+    case 'medley':
+      return `#/medley/${encodeURIComponent(route.id)}`;
+    case 'medleyEdit':
+      return `#/medley/${encodeURIComponent(route.id)}/edit`;
   }
 }
 
@@ -86,7 +100,7 @@ if (typeof window !== 'undefined') {
  */
 export function goBack(fallback: Route) {
   const prev = previousHash ? parseHash(previousHash) : null;
-  if (prev && prev.name !== 'edit' && prev.name !== 'new' && history.length > 1) history.back();
+  if (prev && prev.name !== 'edit' && prev.name !== 'new' && prev.name !== 'medleyEdit' && history.length > 1) history.back();
   else navigate(fallback, true);
 }
 

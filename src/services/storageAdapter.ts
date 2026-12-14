@@ -15,6 +15,7 @@ import type {
   ImportMode,
   ImportReport,
   LibraryBackup,
+  Medley,
   Playlist,
   Song,
   SongPrefs,
@@ -42,6 +43,12 @@ export interface StorageAdapter {
   addToPlaylist(playlistId: string, songIds: string[]): Promise<void>;
   removeFromPlaylist(playlistId: string, songId: string): Promise<void>;
   reorderPlaylist(playlistId: string, orderedSongIds: string[]): Promise<void>;
+
+  listMedleys(): Promise<Medley[]>;
+  getMedley(id: string): Promise<Medley | undefined>;
+  createMedley(name: string, init?: Partial<Pick<Medley, 'key' | 'capo' | 'progression' | 'parts'>>): Promise<Medley>;
+  updateMedley(id: string, patch: Partial<Omit<Medley, 'id' | 'createdAt' | 'updatedAt'>>): Promise<void>;
+  deleteMedley(id: string): Promise<void>;
 
   getPrefs(songId: string): Promise<SongPrefs | undefined>;
   savePrefs(prefs: Omit<SongPrefs, 'updatedAt'>): Promise<void>;
@@ -91,8 +98,10 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   async deleteSong(id: string) {
-    await db.transaction('rw', [db.songs, db.entryIndex, db.playlists, db.prefs], async () => {
+    await db.transaction('rw', [db.songs, db.entryIndex, db.playlists, db.prefs, db.medleys], async () => {
       await db.songs.delete(id);
+      const medleys = await db.medleys.filter((m) => m.parts.some((p) => p.songId === id)).toArray();
+      for (const m of medleys) await db.medleys.put({ ...m, parts: m.parts.filter((p) => p.songId !== id), updatedAt: Date.now() });
       await db.entryIndex.where('songId').equals(id).delete();
       await db.prefs.delete(id);
       const lists = await db.playlists.filter((p) => p.songIds.includes(id)).toArray();
@@ -186,6 +195,25 @@ export class DexieStorageAdapter implements StorageAdapter {
     await db.playlists.update(playlistId, { songIds: orderedSongIds, updatedAt: Date.now() });
   }
 
+  listMedleys() {
+    return db.medleys.orderBy('name').toArray();
+  }
+  getMedley(id: string) {
+    return db.medleys.get(id);
+  }
+  async createMedley(name: string, init: Partial<Pick<Medley, 'key' | 'capo' | 'progression' | 'parts'>> = {}) {
+    const now = Date.now();
+    const m: Medley = { id: uid('m_'), name: name.trim() || 'Untitled medley', key: init.key ?? 'C', capo: init.capo ?? 0, progression: init.progression, parts: init.parts ?? [], createdAt: now, updatedAt: now };
+    await db.medleys.add(m);
+    return m;
+  }
+  async updateMedley(id: string, patch: Partial<Omit<Medley, 'id' | 'createdAt' | 'updatedAt'>>) {
+    await db.medleys.update(id, { ...patch, updatedAt: Date.now() });
+  }
+  async deleteMedley(id: string) {
+    await db.medleys.delete(id);
+  }
+
   getPrefs(songId: string) {
     return db.prefs.get(songId);
   }
@@ -206,17 +234,17 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   async exportLibrary(): Promise<LibraryBackup> {
-    const [songs, playlists, prefs] = await Promise.all([db.songs.toArray(), db.playlists.toArray(), db.prefs.toArray()]);
-    return { format: 'fretbook-backup', version: 1, exportedAt: new Date().toISOString(), songs, playlists, prefs };
+    const [songs, playlists, prefs, medleys] = await Promise.all([db.songs.toArray(), db.playlists.toArray(), db.prefs.toArray(), db.medleys.toArray()]);
+    return { format: 'fretbook-backup', version: 1, exportedAt: new Date().toISOString(), songs, playlists, prefs, medleys };
   }
 
   async importLibrary(data: unknown, mode: ImportMode): Promise<ImportReport> {
     const { backup, warnings } = validateBackup(data);
     const report: ImportReport = { mode, songsAdded: 0, songsUpdated: 0, songsSkipped: 0, playlistsAdded: 0, playlistsUpdated: 0, warnings };
 
-    await db.transaction('rw', [db.songs, db.playlists, db.prefs, db.entryIndex], async () => {
+    await db.transaction('rw', [db.songs, db.playlists, db.prefs, db.entryIndex, db.medleys], async () => {
       if (mode === 'overwrite') {
-        await Promise.all([db.songs.clear(), db.playlists.clear(), db.prefs.clear(), db.entryIndex.clear()]);
+        await Promise.all([db.songs.clear(), db.playlists.clear(), db.prefs.clear(), db.entryIndex.clear(), db.medleys.clear()]);
       }
       for (const song of backup.songs) {
         const existing = mode === 'merge' ? await db.songs.get(song.id) : undefined;
@@ -236,6 +264,12 @@ export class DexieStorageAdapter implements StorageAdapter {
         if (existing) report.playlistsUpdated++;
         else report.playlistsAdded++;
         await db.playlists.put(pl);
+      }
+      for (const m of backup.medleys ?? []) {
+        const existing = mode === 'merge' ? await db.medleys.get(m.id) : undefined;
+        if (existing && existing.updatedAt >= m.updatedAt) continue;
+        if (!existing) report.medleysAdded = (report.medleysAdded ?? 0) + 1;
+        await db.medleys.put(m);
       }
       for (const pr of backup.prefs) {
         const existing = mode === 'merge' ? await db.prefs.get(pr.songId) : undefined;

@@ -1,4 +1,4 @@
-import { Gamepad2, Library, Music2 } from 'lucide-react';
+import { Gamepad2, Layers, Library, Music2 } from 'lucide-react';
 import type { Route } from '../../hooks/useRoute';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { cx } from '../ui/primitives';
@@ -9,13 +9,14 @@ export function BottomNav({ route }: { route: Route }) {
     { label: 'Library', icon: Library, href: '#/', active: ['library', 'playlist', 'settings', 'edit', 'new'].includes(route.name) },
     { label: 'Play', icon: Music2, href: lastSong ? `#/song/${encodeURIComponent(lastSong)}` : '#/', active: route.name === 'song' },
     { label: 'Game Mode', icon: Gamepad2, href: '#/game/chain', active: route.name === 'game' },
+    { label: 'Medleys', icon: Layers, href: '#/medleys', active: route.name === 'medleys' || route.name === 'medley' || route.name === 'medleyEdit' },
   ];
   return (
     <nav
       aria-label="Main"
       className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-3">
+      <ul className="mx-auto grid max-w-lg grid-cols-4">
         {items.map(({ label, icon: Icon, href, active }) => (
           <li key={label}>
             <a

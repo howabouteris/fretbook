@@ -11,6 +11,7 @@ import {
   type EntryPoint,
   type LibraryBackup,
   type LyricLine,
+  type Medley,
   type Playlist,
   type Song,
   type SongPrefs,
@@ -120,6 +121,25 @@ function playlist(v: unknown): Playlist | null {
   };
 }
 
+function medley(v: unknown): Medley | null {
+  if (!isObj(v) || typeof v.id !== 'string' || typeof v.name !== 'string' || !Array.isArray(v.parts)) return null;
+  const now = Date.now();
+  return {
+    id: v.id,
+    name: v.name,
+    ...(typeof v.description === 'string' ? { description: v.description } : {}),
+    key: str(v.key, 'C'),
+    capo: Math.max(0, Math.min(11, num(v.capo))),
+    ...(typeof v.progression === 'string' ? { progression: v.progression } : {}),
+    parts: v.parts
+      .filter(isObj)
+      .filter((p) => typeof p.id === 'string' && typeof p.songId === 'string' && typeof p.sectionId === 'string')
+      .map((p) => ({ id: p.id as string, songId: p.songId as string, sectionId: p.sectionId as string })),
+    createdAt: num(v.createdAt, now),
+    updatedAt: num(v.updatedAt, now),
+  };
+}
+
 function prefs(v: unknown): SongPrefs | null {
   if (!isObj(v) || typeof v.songId !== 'string') return null;
   return { songId: v.songId, transpose: num(v.transpose), capo: num(v.capo), updatedAt: num(v.updatedAt) };
@@ -148,6 +168,7 @@ export function validateBackup(data: unknown): { backup: LibraryBackup; warnings
       songs,
       playlists,
       prefs: pick(data.prefs, prefs, 'preference record(s)').filter((p) => songIds.has(p.songId)),
+      medleys: pick(data.medleys, medley, 'medley(s)'),
     },
     warnings,
   };

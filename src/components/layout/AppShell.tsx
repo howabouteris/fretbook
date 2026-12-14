@@ -13,13 +13,16 @@ import { SettingsPage } from '../settings/SettingsPage';
 import { ArchivePage } from '../library/ArchivePage';
 import { UpdateBanner } from './UpdateBanner';
 import { BulkFillStatus } from './BulkFillStatus';
+import { MedleysPage } from '../medley/MedleysPage';
+import { MedleyBuilder } from '../medley/MedleyBuilder';
+import { MedleyViewer } from '../medley/MedleyViewer';
 
 export function AppShell() {
   const route = useRoute();
   useTheme();
 
   // Reset scroll on page change (but not when jumping within a song).
-  const pageKey = route.name === 'song' ? `song:${route.id}` : route.name === 'playlist' || route.name === 'edit' ? `${route.name}:${route.id}` : route.name === 'new' ? `new:${route.step}` : route.name;
+  const pageKey = route.name === 'song' ? `song:${route.id}` : route.name === 'playlist' || route.name === 'edit' || route.name === 'medley' || route.name === 'medleyEdit' ? `${route.name}:${route.id}` : route.name === 'new' ? `new:${route.step}` : route.name;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pageKey]);
@@ -49,6 +52,15 @@ export function AppShell() {
       break;
     case 'archive':
       page = <ArchivePage />;
+      break;
+    case 'medleys':
+      page = <MedleysPage />;
+      break;
+    case 'medley':
+      page = <MedleyViewer key={route.id} id={route.id} />;
+      break;
+    case 'medleyEdit':
+      page = <MedleyBuilder key={route.id} id={route.id} />;
       break;
   }
 
