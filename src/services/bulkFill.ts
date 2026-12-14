@@ -30,6 +30,7 @@ export interface FillState {
   running: boolean;
   total: number;
   current?: string;
+  currentId?: string;
   results: FillResult[];
   stopped?: string;
 }
@@ -59,11 +60,31 @@ export const dismissBulkFill = () => {
   if (!state.running) set({ total: 0, results: [], current: undefined, stopped: undefined });
 };
 
-/** Fill songs one at a time: find lyrics and chords for empty ones, then add missing romanisation. Saves each as it goes. */
-export async function startBulkFill(songs: Song[]): Promise<boolean> {
-  if (state.running) return false;
+/** Song ids waiting their turn. Adding songs while a run is going joins the queue. */
+let queue: string[] = [];
+
+export const isQueued = (id: string) => queue.includes(id) || (state.running && state.currentId === id);
+
+/**
+ * Fill songs one at a time: find lyrics and chords for empty ones, then add missing romanisation.
+ * Saves each as it goes and keeps running while you use the rest of the app. If a run is already
+ * going, the songs are added to the end of it.
+ */
+export function startBulkFill(songs: Song[]) {
+  const ids = [...new Set(songs.map((s) => s.id))].filter((id) => !isQueued(id));
+  if (!ids.length) return;
+  if (state.running) {
+    queue.push(...ids);
+    set({ total: state.total + ids.length });
+    return;
+  }
+  queue = ids;
+  void run();
+}
+
+async function run() {
   stopRequested = false;
-  set({ running: true, total: songs.length, results: [], current: undefined, stopped: undefined });
+  set({ running: true, total: queue.length, results: [], current: undefined, currentId: undefined, stopped: undefined });
   const assistant = getSongAssistant();
   const results: FillResult[] = [];
   const record = (r: FillResult) => {
@@ -71,12 +92,19 @@ export async function startBulkFill(songs: Song[]): Promise<boolean> {
     set({ results: [...results] });
   };
 
-  for (const song of songs) {
+  while (queue.length) {
+    const id = queue.shift()!;
     if (stopRequested) {
       set({ stopped: 'Stopped. Songs already filled are saved.' });
       break;
     }
-    set({ current: song.title });
+    // Read it fresh: it may have been edited since it was queued.
+    const song = await storage.getSong(id);
+    if (!song) {
+      record({ id, title: 'Deleted song', outcome: 'skipped', message: 'Deleted before AI got to it' });
+      continue;
+    }
+    set({ current: song.title, currentId: song.id });
     try {
       const plan = fillPlan(song);
       if (plan === 'none') {
@@ -138,8 +166,8 @@ export async function startBulkFill(songs: Song[]): Promise<boolean> {
       }
     }
   }
-  set({ running: false, current: undefined });
-  return true;
+  queue = [];
+  set({ running: false, current: undefined, currentId: undefined });
 }
 
 /** Timeouts, rate limits and dropped connections usually pass, so try once more after a pause. */

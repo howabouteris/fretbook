@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArchiveRestore, Check, ChevronLeft, ChevronRight, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, Check, ChevronLeft, ChevronRight, Pencil, Sparkles } from 'lucide-react';
 import { usePlaylist, useSong, useSongs } from '../../hooks/useLibrary';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { useConverter } from '../../hooks/useConverters';
@@ -7,7 +7,8 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAutoScroll } from '../../hooks/useAutoScroll';
 import { navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
-import { AI_CHECK_TAG, markChecked } from '../../services/bulkFill';
+import { AI_CHECK_TAG, isQueued, markChecked, startBulkFill, useBulkFill } from '../../services/bulkFill';
+import { getSongAssistant } from '../../services/aiSongAssistant';
 import { performanceShift } from '../../utils/chords';
 import { getConverter, type ScriptMode } from '../../utils/chinese';
 import { CHINESE_LANGUAGES } from '../../utils/songSource';
@@ -97,6 +98,8 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
       }),
     [],
   );
+
+  const fill = useBulkFill();
 
   const setlistNav = useMemo(() => {
     if (!playlist || !activeSongs) return null;
@@ -254,11 +257,29 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
 
       {song.sections.length === 0 ? (
         <div className="mx-auto w-full max-w-3xl px-4 lg:px-8">
-          <EmptyState title="No lyrics yet">
-            <a href={`#/edit/${encodeURIComponent(song.id)}`} className="underline">
-              Open the editor
-            </a>{' '}
-            to paste lyrics and chords, or use “Find lyrics &amp; chords with AI” there.
+          <EmptyState title={fill.running && isQueued(song.id) ? 'AI is finding this song…' : 'No lyrics yet'}>
+            {fill.running && isQueued(song.id) ? (
+              <>It'll appear here when it's done. Feel free to work on other songs meanwhile.</>
+            ) : (
+              <>
+                {getSongAssistant().capabilities.has('lookup') && (
+                  <button
+                    type="button"
+                    onClick={() => startBulkFill([song])}
+                    className="mb-3 inline-flex h-10 items-center gap-2 rounded-xl bg-zinc-900 px-4 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+                  >
+                    <Sparkles className="size-4" /> Find lyrics &amp; chords in the background
+                  </button>
+                )}
+                <span className="block">
+                  Or{' '}
+                  <a href={`#/edit/${encodeURIComponent(song.id)}`} className="underline">
+                    open the editor
+                  </a>{' '}
+                  to paste them yourself.
+                </span>
+              </>
+            )}
           </EmptyState>
         </div>
       ) : (

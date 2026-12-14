@@ -10,7 +10,7 @@ import { ALL_KEYS, diatonicChords, parseKey, shapeKey } from '../../utils/chords
 import { DEFAULT_ROMANIZATION, defaultScript } from '../../utils/languages';
 import { clearPendingDraft, peekPendingDraft } from '../../services/draftHandoff';
 import { applyRomanization, getSongAssistant, missingRomanizationUnits, type ImportDraft } from '../../services/aiSongAssistant';
-import { AI_CHECK_TAG, AUTO_ROMANISE_SETTING, startBulkFill } from '../../services/bulkFill';
+import { AI_CHECK_TAG, AUTO_ROMANISE_SETTING, isQueued, startBulkFill, useBulkFill } from '../../services/bulkFill';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { uid } from '../../utils/text';
 import { LyricsView } from '../viewer/LyricsView';
@@ -205,6 +205,16 @@ export function SongEditor({ id }: { id: string }) {
       setFinding(false);
     }
   };
+  const fill = useBulkFill();
+  const filling = !isNew && fill.running && isQueued(draft.id);
+  /** Hand this song to the background filler (saving any title/artist changes first) and leave the editor. */
+  const fillInBackground = async () => {
+    const saved = await storage.saveSong({ ...draft, sections: [], entryPoints: [] });
+    setDirty(false);
+    startBulkFill([saved]);
+    toast(`AI is finding “${saved.title}” in the background. Carry on with other songs.`);
+    goBack({ name: 'library' });
+  };
   const updateSource = (s: string) => {
     setSource(s);
     setDirty(true);
@@ -394,13 +404,23 @@ export function SongEditor({ id }: { id: string }) {
         </div>
       )}
 
-      {!isNew && !source.trim() && (
+      {!isNew && !source.trim() && filling && (
+        <div className="mb-4 rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
+          AI is filling this song in the background{fill.currentId === draft.id ? ' right now' : ' (queued)'}. You can leave this page and work on other songs; it'll be saved when it's done.
+        </div>
+      )}
+      {!isNew && !source.trim() && !filling && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800">
-          <span className="flex-1">No lyrics yet. Paste them into the box below, or let AI find them for you to check.</span>
+          <span className="flex-1">No lyrics yet. Paste them into the box below, or let AI find them.</span>
           {getSongAssistant().capabilities.has('lookup') ? (
-            <Button size="sm" variant="primary" disabled={!!finding || !meta.title.trim()} onClick={() => void findWithAi()}>
-              <Sparkles className="size-4" /> {finding === 'lyrics' ? 'Searching…' : finding === 'roman' ? 'Adding romanisation…' : 'Find lyrics & chords with AI'}
-            </Button>
+            <>
+              <Button size="sm" variant="primary" disabled={!!finding || !meta.title.trim()} onClick={() => void fillInBackground()} title="Saves straight away, marked “AI: check me”. You can work on other songs meanwhile.">
+                <Sparkles className="size-4" /> Fill in background
+              </Button>
+              <Button size="sm" disabled={!!finding || !meta.title.trim()} onClick={() => void findWithAi()} title="Wait here and check the result before saving">
+                {finding === 'lyrics' ? 'Searching…' : finding === 'roman' ? 'Adding romanisation…' : 'Find here & review'}
+              </Button>
+            </>
           ) : (
             <a href="#/settings" className="underline">
               Turn on AI in Backup &amp; settings

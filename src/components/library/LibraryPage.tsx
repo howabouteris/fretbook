@@ -42,6 +42,7 @@ export function LibraryPage() {
       '',
       `Estimated Gemini cost: about US$${est(lo)} to ${est(hi)} (rough estimate).`,
       'Results are saved straight away and marked "AI: check me".',
+      fill.running ? 'AI is already working, so these join the end of the queue.' : '',
     ];
     if (!confirm(lines.filter((l, i) => l || i === 1 || i === 4).join('\n'))) return;
     void startBulkFill(todo);
@@ -286,8 +287,8 @@ export function LibraryPage() {
           </Button>
           </span>
           {aiOn && (
-            <Button size="sm" variant="ghost" disabled={fill.running} title="Find lyrics, chords and romanisation for the selected songs" onClick={fillWithAi}>
-              <Sparkles className="size-4" /> {fill.running ? 'AI busy…' : 'Fill with AI'}
+            <Button size="sm" variant="ghost" title="Find lyrics, chords and romanisation for the selected songs" onClick={fillWithAi}>
+              <Sparkles className="size-4" /> {fill.running ? 'Add to AI queue' : 'Fill with AI'}
             </Button>
           )}
           <Button
