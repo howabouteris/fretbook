@@ -5,7 +5,7 @@ import { goBack, navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
 import { LANGUAGES, ROMANIZATION_SYSTEMS, type Language, type RomanizationSystem, type ScriptVariant, type Song } from '../../types/song';
 import { parseSongSource, serializeSections, splitsHanPerChar } from '../../utils/songSource';
-import { generateEntryPoints } from '../../utils/entryPoints';
+import { defaultEntryPoints, generateEntryPoints } from '../../utils/entryPoints';
 import { ALL_KEYS, diatonicChords, parseKey, shapeKey } from '../../utils/chords';
 import { DEFAULT_ROMANIZATION, defaultScript } from '../../utils/languages';
 import { clearPendingDraft, peekPendingDraft } from '../../services/draftHandoff';
@@ -90,6 +90,8 @@ export function SongEditor({ id }: { id: string }) {
   const [source, setSource] = useState(pending?.source ?? '');
   const [draftNotes, setDraftNotes] = useState<string[]>(pending?.notes ?? []);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
+  // Until you pick entry points yourself, the suggested ones (section openings, no repeats) are used.
+  const [entriesCustom, setEntriesCustom] = useState(false);
   const [loadedId, setLoadedId] = useState<string | null>(isNew ? 'new' : null);
   const [dirty, setDirty] = useState(Boolean(pending));
   const [pane, setPane] = useState<Pane>('preview');
@@ -112,6 +114,7 @@ export function SongEditor({ id }: { id: string }) {
     );
     const candidates = generateEntryPoints({ sections: reparsed });
     setExcluded(new Set(existing.entryPoints.length ? candidates.filter((c) => !chosen.has(c.id)).map((c) => c.id) : []));
+    setEntriesCustom(existing.entryPoints.length > 0);
     setMeta({
       title: existing.title,
       artist: existing.artist,
@@ -133,6 +136,11 @@ export function SongEditor({ id }: { id: string }) {
 
   const parsed = useMemo(() => parseSongSource(source, meta.language), [source, meta.language]);
   const candidates = useMemo(() => generateEntryPoints({ sections: parsed.sections }), [parsed]);
+  const suggestedIds = useMemo(() => new Set(defaultEntryPoints(candidates).map((c) => c.id)), [candidates]);
+  const effectiveExcluded = useMemo(
+    () => (entriesCustom ? excluded : new Set(candidates.filter((c) => !suggestedIds.has(c.id)).map((c) => c.id))),
+    [entriesCustom, excluded, candidates, suggestedIds],
+  );
 
   const draft = useMemo<Song>(() => {
     const now = Date.now();
@@ -151,7 +159,7 @@ export function SongEditor({ id }: { id: string }) {
       playlistIds: existing?.playlistIds ?? [],
       progressions: meta.progressions,
       sections: parsed.sections,
-      entryPoints: candidates.filter((c) => !excluded.has(c.id)),
+      entryPoints: candidates.filter((c) => !effectiveExcluded.has(c.id)),
       notes: meta.notes || undefined,
       source: existing?.source,
       archivedAt: existing?.archivedAt,
@@ -159,7 +167,7 @@ export function SongEditor({ id }: { id: string }) {
       createdAt: existing?.createdAt ?? now,
       updatedAt: existing?.updatedAt ?? now,
     };
-  }, [meta, parsed, candidates, excluded, existing, id, isNew]);
+  }, [meta, parsed, candidates, effectiveExcluded, existing, id, isNew]);
 
   const updateMeta = (patch: Partial<Meta>) => {
     setMeta((m) => ({ ...m, ...patch }));
@@ -506,9 +514,11 @@ export function SongEditor({ id }: { id: string }) {
             {pane === 'entries' && (
               <EntryPointsPanel
                 candidates={candidates}
-                excluded={excluded}
+                excluded={effectiveExcluded}
+                suggestedIds={suggestedIds}
                 onChange={(x) => {
                   setExcluded(x);
+                  setEntriesCustom(true);
                   setDirty(true);
                 }}
               />

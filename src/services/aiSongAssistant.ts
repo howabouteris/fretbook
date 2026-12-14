@@ -11,7 +11,7 @@
  */
 import type { EntryPoint, Language, RomanizationSystem, Song, SongSection } from '../types/song';
 import { chordsOverLyricsToInline, isChordLine, isRomanizable, parseSongSource, serializeSections, type SourceMeta } from '../utils/songSource';
-import { generateEntryPoints } from '../utils/entryPoints';
+import { generateEntryPoints, suggestedEntryPoints } from '../utils/entryPoints';
 import { detectProgressions } from '../utils/progressions';
 import { loadToSimplified, loadToTraditional, convertTokens } from '../utils/chinese';
 
@@ -100,7 +100,7 @@ export class LocalHeuristicAssistant implements SongAssistant {
   }
 
   async extractEntryPoints(song: Song) {
-    return generateEntryPoints(song);
+    return suggestedEntryPoints(song);
   }
 }
 

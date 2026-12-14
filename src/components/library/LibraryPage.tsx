@@ -7,7 +7,7 @@ import { storage } from '../../services/storageAdapter';
 import { LANGUAGES, type Song } from '../../types/song';
 import { PRESET_PROGRESSIONS, normaliseProgression } from '../../utils/progressions';
 import { PROGRESS_PARTS, levelLabel } from '../../utils/progress';
-import { generateEntryPoints } from '../../utils/entryPoints';
+import { MAX_ENTRY_POINTS, hasTooManyEntryPoints, suggestedEntryPoints } from '../../utils/entryPoints';
 import { getSongAssistant } from '../../services/aiSongAssistant';
 import { COST_PER_SONG_USD, fillPlan, startBulkFill, useBulkFill } from '../../services/bulkFill';
 import { useToast } from '../ui/Toast';
@@ -23,6 +23,20 @@ export function LibraryPage() {
   const archivedSongs = (allSongs ?? []).filter((s) => s.archivedAt).length;
   // Titles (or artists) wrapped in 《》, 「」 or quotes, usually from a pasted list.
   const untidy = useMemo(() => (allSongs ?? []).filter((s) => cleanTitle(s.title) !== s.title || cleanTitle(s.artist) !== s.artist), [allSongs]);
+  const crowded = useMemo(() => (allSongs ?? []).filter(hasTooManyEntryPoints), [allSongs]);
+  const trimEntries = async () => {
+    const after = crowded.map((s) => ({ song: s, entryPoints: suggestedEntryPoints(s) }));
+    const stillOver = after.filter((a) => a.entryPoints.length > MAX_ENTRY_POINTS).length;
+    const lines = [
+      `Trim ${crowded.length} song(s) to their suggested entry points?`,
+      '',
+      'Each song keeps the first line of each section, with repeated sections counted once. Any you picked by hand in those songs are replaced.',
+      stillOver ? `\n${stillOver} will still have more than ${MAX_ENTRY_POINTS} (lots of different sections) and stay flagged for you to check.` : '',
+    ];
+    if (!confirm(lines.join('\n'))) return;
+    await storage.saveSongs(after.filter((a) => a.song.id !== fill.currentId).map((a) => ({ ...a.song, entryPoints: a.entryPoints })));
+    toast(`Trimmed entry points in ${crowded.length} song${crowded.length === 1 ? '' : 's'}`);
+  };
   const tidyTitles = async () => {
     const examples = untidy.slice(0, 3).map((s) => `${s.title} → ${cleanTitle(s.title)}`);
     if (!confirm(`Remove the brackets or quotes around ${untidy.length} song title(s)?\n\n${examples.join('\n')}${untidy.length > 3 ? '\n…' : ''}`)) return;
@@ -124,6 +138,16 @@ export function LibraryPage() {
         </div>
       </header>
 
+      {crowded.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+          <span className="flex-1">
+            {crowded.length} song{crowded.length === 1 ? ' has' : 's have'} more than {MAX_ENTRY_POINTS} entry points. Trim them to each section's first line, or check them one by one (look for the amber “entry points” tag).
+          </span>
+          <Button size="sm" onClick={() => void trimEntries()}>
+            Trim to suggested
+          </Button>
+        </div>
+      )}
       {untidy.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800/60">
           <span className="flex-1">
@@ -319,7 +343,7 @@ export function LibraryPage() {
             size="sm"
             variant="ghost"
             title="Re-index every section and phrase start for Game Mode"
-            onClick={() => void bulk((s) => ({ ...s, entryPoints: generateEntryPoints(s) }), 'Entry points regenerated')}
+            onClick={() => void bulk((s) => ({ ...s, entryPoints: suggestedEntryPoints(s) }), 'Entry points reset to the suggested ones')}
           >
             <Wand2 className="size-4" /> Rebuild entry points
           </Button>

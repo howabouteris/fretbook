@@ -1,7 +1,19 @@
 import type { EntryPoint } from '../../types/song';
+import { MAX_ENTRY_POINTS } from '../../utils/entryPoints';
 import { Button } from '../ui/primitives';
 
-export function EntryPointsPanel({ candidates, excluded, onChange }: { candidates: EntryPoint[]; excluded: Set<string>; onChange: (s: Set<string>) => void }) {
+export function EntryPointsPanel({
+  candidates,
+  excluded,
+  suggestedIds,
+  onChange,
+}: {
+  candidates: EntryPoint[];
+  excluded: Set<string>;
+  suggestedIds: Set<string>;
+  onChange: (s: Set<string>) => void;
+}) {
+  const chosen = candidates.filter((c) => !excluded.has(c.id)).length;
   const firstOfSection = new Set<string>();
   const seen = new Set<string>();
   for (const c of candidates) if (!seen.has(c.sectionId)) (seen.add(c.sectionId), firstOfSection.add(c.id));
@@ -18,9 +30,16 @@ export function EntryPointsPanel({ candidates, excluded, onChange }: { candidate
       <p className="text-sm text-zinc-500">
         Valid 接歌 starts are section openings and lines that begin a phrase. Mark sentence continuations with <code>~</code> in the source so they never appear here. Untick any you don't want in Game Mode.
       </p>
+      {chosen > MAX_ENTRY_POINTS && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          {chosen} entry points ticked. Aim for {MAX_ENTRY_POINTS} or fewer: keep the lines you'd actually jump in on, like each section's first line. “Suggested” does that for you.
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant={chosen > MAX_ENTRY_POINTS ? 'primary' : 'secondary'} onClick={() => onChange(new Set(candidates.filter((c) => !suggestedIds.has(c.id)).map((c) => c.id)))} title="Each section's first line, repeated sections counted once">
+          Suggested ({suggestedIds.size})
+        </Button>
         <Button size="sm" onClick={() => onChange(new Set())}>All</Button>
-        <Button size="sm" onClick={() => onChange(new Set(candidates.filter((c) => !firstOfSection.has(c.id)).map((c) => c.id)))}>Section starts only</Button>
         <Button size="sm" onClick={() => onChange(new Set(candidates.map((c) => c.id)))}>None</Button>
       </div>
       <table className="w-full text-left text-sm">

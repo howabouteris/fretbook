@@ -2,6 +2,7 @@ import { Pencil } from 'lucide-react';
 import type { Song } from '../../types/song';
 import { normaliseProgression } from '../../utils/progressions';
 import { shapeKey } from '../../utils/chords';
+import { MAX_ENTRY_POINTS, hasTooManyEntryPoints } from '../../utils/entryPoints';
 import { Badge, cx } from '../ui/primitives';
 import { ProgressIcons } from '../ui/ProgressIcons';
 
@@ -20,6 +21,11 @@ export function SongRow({ song, highlightProgression, playlistId, className }: {
           <ProgressIcons progress={song.progress} />
           {song.tags.includes('ai-check') && <span className="rounded bg-orange-100 px-1 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300">AI: check me</span>}
           {song.sections.length === 0 && <span className="rounded bg-amber-100 px-1 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">no lyrics yet</span>}
+          {hasTooManyEntryPoints(song) && (
+            <span title={`More than ${MAX_ENTRY_POINTS} entry points. Check them in the editor.`} className="rounded bg-amber-100 px-1 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+              {song.entryPoints.length} entry points
+            </span>
+          )}
           <span>
             Key {song.originalKey}
             {song.capo ? ` · Capo ${song.capo} (${shapeKey(song.originalKey, song.capo)} shapes)` : ''}

@@ -66,6 +66,35 @@ export function generateEntryPoints(song: Pick<Song, 'sections'>, mode: 'phrases
   return out;
 }
 
+/** More than this many entry points in one song gets flagged for you to check. */
+export const MAX_ENTRY_POINTS = 6;
+
+const sameLine = (t: string) => t.normalize('NFKC').replace(/[\s\p{P}]+/gu, '');
+
+/**
+ * The default picks: each section's opening line, with repeats counted once
+ * (a chorus sung three times is one entry point). Usually 3 to 6 per song.
+ */
+export function defaultEntryPoints(candidates: EntryPoint[]): EntryPoint[] {
+  const sections = new Set<string>();
+  const lines = new Set<string>();
+  const out: EntryPoint[] = [];
+  for (const c of candidates) {
+    if (sections.has(c.sectionId)) continue;
+    sections.add(c.sectionId);
+    const k = sameLine(c.lineText);
+    if (lines.has(k)) continue;
+    lines.add(k);
+    out.push(c);
+  }
+  return out;
+}
+
+/** Default entry points for a song (used when saving AI-filled songs and when trimming). */
+export const suggestedEntryPoints = (song: Pick<Song, 'sections'>) => defaultEntryPoints(generateEntryPoints(song));
+
+export const hasTooManyEntryPoints = (song: Pick<Song, 'entryPoints'>) => song.entryPoints.length > MAX_ENTRY_POINTS;
+
 /** Refresh stored entry points after an edit, keeping the user's selection where lines still exist. */
 export function refreshEntryPoints(song: Song): EntryPoint[] {
   const selected = new Set(song.entryPoints.map((e) => e.id));

@@ -1,4 +1,5 @@
 import type { Song } from '../types/song';
+import { hasTooManyEntryPoints } from './entryPoints';
 
 /** Same value as AI_CHECK_TAG in services/bulkFill (not imported, to keep this file free of browser-only code). */
 const AI_CHECK_TAG_NAME = 'ai-check';
@@ -49,8 +50,8 @@ export function knowScore(s: Song): number {
   return (p.vocals ? SKILL[p.vocals] : 0) * 3 + (p.guitar ? SKILL[p.guitar] : 0) * 3 + (p.heard ? HEARD[p.heard] : 0);
 }
 const isLearning = (s: Song) => s.progress?.guitar === 'learning' || s.progress?.vocals === 'learning';
-/** 0 = no lyrics yet, 1 = AI result to check, 2 = fine. */
-const workRank = (s: Song) => (!s.sections.length ? 0 : s.tags.includes(AI_CHECK_TAG_NAME) ? 1 : 2);
+/** 0 = no lyrics yet, 1 = AI result to check, 2 = too many entry points, 3 = fine. */
+const workRank = (s: Song) => (!s.sections.length ? 0 : s.tags.includes(AI_CHECK_TAG_NAME) ? 1 : hasTooManyEntryPoints(s) ? 2 : 3);
 
 export function sortSongs(songs: Song[], mode: SortMode): Song[] {
   const out = [...songs];

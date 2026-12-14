@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Song } from '../types/song';
 import { parseKey } from '../utils/chords';
-import { generateEntryPoints } from '../utils/entryPoints';
+import { suggestedEntryPoints } from '../utils/entryPoints';
 import { detectProgressions } from '../utils/progressions';
 import { parseSongSource } from '../utils/songSource';
 import { applyRomanization, fillPlan, getSongAssistant, missingRomanizationUnits } from './aiSongAssistant';
@@ -148,7 +148,7 @@ async function run() {
       next = {
         ...next,
         progressions: [...new Set([...next.progressions, ...detectProgressions(next)])],
-        entryPoints: generateEntryPoints(next),
+        entryPoints: suggestedEntryPoints(next),
         tags: [...new Set([...next.tags, AI_CHECK_TAG])],
       };
       await storage.saveSong(next);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sortLetter, sortSongs } from '../src/utils/sort';
 import type { Song } from '../src/types/song';
 
-const s = (title: string, extra: Partial<Song> = {}) => ({ id: title, title, artist: '', tags: [], sections: [{}], createdAt: 0, updatedAt: 0, ...extra }) as unknown as Song;
+const s = (title: string, extra: Partial<Song> = {}) => ({ id: title, title, artist: '', tags: [], sections: [{}], entryPoints: [], createdAt: 0, updatedAt: 0, ...extra }) as unknown as Song;
 const titles = (list: Song[]) => list.map((x) => x.title);
 
 describe('library sort', () => {
@@ -18,8 +18,9 @@ describe('library sort', () => {
 
   it('puts newest first, songs needing work first, and best-known first', () => {
     expect(titles(sortSongs([s('a', { createdAt: 1 }), s('b', { createdAt: 3 }), s('c', { createdAt: 2 })], 'added'))).toEqual(['b', 'c', 'a']);
-    const todo = [s('ok'), s('check', { tags: ['ai-check'] }), s('empty', { sections: [] })];
-    expect(titles(sortSongs(todo, 'todo'))).toEqual(['empty', 'check', 'ok']);
+    const many = Array.from({ length: 7 }, () => ({})) as Song['entryPoints'];
+    const todo = [s('ok'), s('crowded', { entryPoints: many }), s('check', { tags: ['ai-check'] }), s('empty', { sections: [] })];
+    expect(titles(sortSongs(todo, 'todo'))).toEqual(['empty', 'check', 'crowded', 'ok']);
     const known = [s('new', { progress: { heard: 'new' } }), s('sing', { progress: { vocals: 'yes', guitar: 'yes' } }), s('half', { progress: { guitar: 'learning' } })];
     expect(titles(sortSongs(known, 'known'))).toEqual(['sing', 'half', 'new']);
     expect(titles(sortSongs(known, 'learn'))[0]).toBe('half');
