@@ -10,6 +10,7 @@ import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { AI_PASSCODE_SETTING, configureAssistant, testAiConnection } from '../../services/llmTransport';
 import { useToast } from '../ui/Toast';
 import { AUTO_ROMANISE_SETTING } from '../../services/bulkFill';
+import { CHORD_DIAGRAMS_SETTING } from '../viewer/ChordDiagram';
 import { APP_VERSION, BUILD_TIME, getLatestVersion } from '../../services/appUpdate';
 
 function backupFile(json: string) {
@@ -22,6 +23,7 @@ export function SettingsPage() {
   const songs = useAllSongs();
   const playlists = useAllPlaylists();
   const toast = useToast();
+  const [chordDiagrams, setChordDiagrams] = useLocalSetting<boolean>(CHORD_DIAGRAMS_SETTING, true);
   const fileRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<ImportMode>('merge');
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -147,6 +149,13 @@ export function SettingsPage() {
             </button>
           ))}
         </div>
+        <label className="mt-4 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5" checked={chordDiagrams} onChange={(e) => setChordDiagrams(e.target.checked)} />
+          <span>
+            Show chord diagrams
+            <span className="block text-zinc-500">Hover over a chord (or tap it on a phone) to see the fingering. Turn off if it gets in the way while you play. Shapes from the open-source chords-db by tombatossals (MIT licence).</span>
+          </span>
+        </label>
       </section>
 
       <AiSection className={section} />

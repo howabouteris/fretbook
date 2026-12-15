@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import type { LyricLine, Song } from '../../types/song';
 import { transposeChord } from '../../utils/chords';
+import { ChordName } from './ChordDiagram';
 import { convertTokens, type ScriptMode } from '../../utils/chinese';
 import { isRomanizable } from '../../utils/songSource';
 import { cx } from '../ui/primitives';
@@ -104,7 +105,7 @@ function Line({
   if (chordOnly) {
     return (
       <div id={id} className="flex flex-wrap gap-x-4 font-mono text-[0.8em] font-bold text-zinc-900 dark:text-zinc-100">
-        {line.tokens.map((t, i) => (t.chord ? <span key={i}>{chord(t.chord)}</span> : null))}
+        {line.tokens.map((t, i) => (t.chord ? <ChordName key={i} name={chord(t.chord)} /> : null))}
       </div>
     );
   }
@@ -134,7 +135,7 @@ function Line({
           >
             {hasChords && (
               <span className="min-h-[1.15em] pr-[0.3em] font-mono text-[0.78em] font-bold text-zinc-900 dark:text-white" aria-label={t.chord ? `chord ${chord(t.chord)}` : undefined}>
-                {t.chord ? chord(t.chord) : ''}
+                {t.chord ? <ChordName name={chord(t.chord)} /> : ''}
               </span>
             )}
             <span className="text-zinc-800 dark:text-zinc-200">{text || ' '}</span>
