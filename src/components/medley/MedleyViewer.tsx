@@ -10,7 +10,7 @@ import { getConverter, type ScriptMode } from '../../utils/chinese';
 import { buildMedleySong, medleyShapeKey, resolveParts, shiftKey } from '../../utils/medley';
 import { CHINESE_LANGUAGES } from '../../utils/songSource';
 import { EmptyState } from '../ui/primitives';
-import { LyricsView, type RomanMode } from '../viewer/LyricsView';
+import { LyricsView, type ColumnMode, type RomanMode } from '../viewer/LyricsView';
 import { PerformanceBar } from '../viewer/PerformanceBar';
 
 /** Plays a medley like one song. Key and capo changes are saved to the medley itself. */
@@ -20,6 +20,7 @@ export function MedleyViewer({ id }: { id: string }) {
   const [scriptMode, setScriptMode] = useLocalSetting<ScriptMode>('scriptMode', 'original');
   const [romanMode, setRomanMode] = useLocalSetting<RomanMode>('romanMode', 'all');
   const [fontSize, setFontSize] = useLocalSetting<number>('fontSize', 24);
+  const [columns, setColumns] = useLocalSetting<ColumnMode>('lyricsColumns', '1');
   const [speed, setSpeed] = useLocalSetting<number>('scrollSpeed', 30);
   const [scrolling, setScrolling] = useState(false);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
@@ -59,7 +60,7 @@ export function MedleyViewer({ id }: { id: string }) {
   const missing = resolved.filter((r) => !r.section).length;
 
   return (
-    <article className="mx-auto w-full max-w-4xl px-4 pt-4 pb-56 lg:px-10 lg:pt-8 lg:pb-32">
+    <article className={`mx-auto w-full ${columns === '1' ? 'max-w-4xl' : 'max-w-4xl lg:max-w-none'} px-4 pt-4 pb-56 lg:px-10 lg:pt-8 lg:pb-32`}>
       <header className="mb-6">
         <a href="#/medleys" className="text-sm text-zinc-500 hover:underline">
           Medleys
@@ -112,6 +113,7 @@ export function MedleyViewer({ id }: { id: string }) {
           fontSize={fontSize}
           revealed={revealed}
           onReveal={onReveal}
+          columns={columns}
         />
       )}
 
@@ -135,6 +137,8 @@ export function MedleyViewer({ id }: { id: string }) {
         setSpeed={setSpeed}
         fontSize={fontSize}
         setFontSize={setFontSize}
+        columns={columns}
+        setColumns={setColumns}
       />
     </article>
   );

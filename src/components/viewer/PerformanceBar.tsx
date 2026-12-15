@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Minus, Pause, Play, Plus, RotateCcw, Type } from 'lucide-react';
 import type { ScriptMode } from '../../utils/chinese';
-import type { RomanMode } from './LyricsView';
+import type { ColumnMode, RomanMode } from './LyricsView';
 import { cx } from '../ui/primitives';
 
 interface Props {
@@ -23,6 +23,8 @@ interface Props {
   setSpeed: (n: number) => void;
   fontSize: number;
   setFontSize: (n: number) => void;
+  columns?: ColumnMode;
+  setColumns?: (c: ColumnMode) => void;
 }
 
 function Stepper({ label, caption, value, onDec, onInc, display }: { label: string; caption?: string; value: number; onDec: () => void; onInc: () => void; display?: string }) {
@@ -134,7 +136,22 @@ export function PerformanceBar(p: Props) {
           >
             {p.scrolling ? <Pause className="size-5" /> : <Play className="size-5" />}
           </button>
-          <div className="hidden items-center gap-2 lg:flex">{secondary}</div>
+          <div className="hidden items-center gap-2 lg:flex">
+            {secondary}
+            {p.columns && p.setColumns && (
+              <Segmented
+                label="Lyrics columns"
+                value={p.columns}
+                onChange={p.setColumns}
+                options={[
+                  { value: '1', label: '1', title: 'One column' },
+                  { value: '2', label: '2', title: 'Two columns' },
+                  { value: '3', label: '3', title: 'Three columns' },
+                  { value: 'fit', label: 'Fit', title: 'As many columns as fit the screen' },
+                ]}
+              />
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setExpanded((x) => !x)}

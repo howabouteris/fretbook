@@ -6,6 +6,15 @@ import { isRomanizable } from '../../utils/songSource';
 import { cx } from '../ui/primitives';
 
 export type RomanMode = 'all' | 'hidden' | 'study';
+/** Lyrics columns on large screens: 1, 2, 3, or as many as fit at the current text size. Phones always use one. */
+export type ColumnMode = '1' | '2' | '3' | 'fit';
+const COLUMN_CLASS: Record<ColumnMode, string> = {
+  '1': 'flex flex-col gap-8',
+  '2': 'flex flex-col gap-8 lg:block lg:columns-2 lg:gap-x-12',
+  '3': 'flex flex-col gap-8 lg:block lg:columns-3 lg:gap-x-12',
+  // em, so columns get narrower or wider with the text size
+  fit: 'flex flex-col gap-8 lg:block lg:[columns:15em] lg:gap-x-12',
+};
 
 export interface LyricsViewProps {
   song: Song;
@@ -19,6 +28,7 @@ export interface LyricsViewProps {
   revealed: Set<string>;
   onReveal: (key: string) => void;
   highlight?: { sectionId: string; line: number } | null;
+  columns?: ColumnMode;
 }
 
 /**
@@ -27,7 +37,7 @@ export interface LyricsViewProps {
  * locked above their syllable regardless of script or romanisation toggles.
  */
 export const LyricsView = memo(function LyricsView(props: LyricsViewProps) {
-  const { song, shapeShift, shapeKey, scriptMode, convert, romanMode, fontSize, revealed, onReveal, highlight } = props;
+  const { song, shapeShift, shapeKey, scriptMode, convert, romanMode, fontSize, revealed, onReveal, highlight, columns = '1' } = props;
 
   const converted = useMemo(() => {
     if (!convert || scriptMode === 'original') return null;
@@ -37,9 +47,9 @@ export const LyricsView = memo(function LyricsView(props: LyricsViewProps) {
   const chord = (c: string) => (shapeShift ? transposeChord(c, shapeShift, shapeKey) : c);
 
   return (
-    <div className="flex flex-col gap-8" style={{ fontSize }}>
+    <div className={COLUMN_CLASS[columns]} style={{ fontSize }}>
       {song.sections.map((section, si) => (
-        <section key={section.id} id={`sec-${section.id}`} aria-labelledby={`lbl-${section.id}`} className="scroll-mt-24">
+        <section key={section.id} id={`sec-${section.id}`} aria-labelledby={`lbl-${section.id}`} className={cx('scroll-mt-24', columns !== '1' && 'break-inside-avoid lg:mb-8')}>
           <h2 id={`lbl-${section.id}`} className="mb-2 text-[0.6em] font-semibold tracking-widest text-zinc-500 uppercase">
             {section.label}
             {section.progression && <span className="ml-2 font-mono normal-case">{section.progression}</span>}

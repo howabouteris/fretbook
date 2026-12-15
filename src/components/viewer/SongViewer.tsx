@@ -14,7 +14,7 @@ import { getConverter, type ScriptMode } from '../../utils/chinese';
 import { CHINESE_LANGUAGES } from '../../utils/songSource';
 import { Badge, EmptyState } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
-import { LyricsView, type RomanMode } from './LyricsView';
+import { LyricsView, type ColumnMode, type RomanMode } from './LyricsView';
 import { PerformanceBar, ROMAN_OPTIONS, Segmented } from './PerformanceBar';
 import { PlaylistPicker } from './PlaylistPicker';
 import { ProgressPicker } from './ProgressPicker';
@@ -35,6 +35,7 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
   const [scriptMode, setScriptMode] = useLocalSetting<ScriptMode>('scriptMode', 'original');
   const [romanMode, setRomanMode] = useLocalSetting<RomanMode>('romanMode', 'all');
   const [fontSize, setFontSize] = useLocalSetting<number>('fontSize', 24);
+  const [columns, setColumns] = useLocalSetting<ColumnMode>('lyricsColumns', '1');
   const [speed, setSpeed] = useLocalSetting<number>('scrollSpeed', 30);
   const [scrolling, setScrolling] = useState(false);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
@@ -128,7 +129,7 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
   const hasRoman = song.sections.some((s) => s.lines.some((l) => l.tokens.some((t) => t.romanized)));
 
   return (
-    <article className="mx-auto w-full max-w-4xl px-4 pt-4 pb-56 lg:px-10 lg:pt-8 lg:pb-32">
+    <article className={`mx-auto w-full ${columns === '1' ? 'max-w-4xl' : 'max-w-4xl lg:max-w-none'} px-4 pt-4 pb-56 lg:px-10 lg:pt-8 lg:pb-32`}>
       <header className="mb-6">
         {setlistNav && playlist && (
           <div className="mb-3 flex items-center gap-2 text-sm text-zinc-500">
@@ -293,6 +294,7 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
           fontSize={fontSize}
           revealed={revealed}
           onReveal={onReveal}
+          columns={columns}
           highlight={highlight}
         />
       )}
@@ -318,6 +320,8 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
         setSpeed={setSpeed}
         fontSize={fontSize}
         setFontSize={setFontSize}
+        columns={columns}
+        setColumns={setColumns}
       />
     </article>
   );
