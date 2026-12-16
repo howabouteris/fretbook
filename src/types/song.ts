@@ -187,6 +187,13 @@ export interface EntryIndexRow extends EntryPoint {
   language: Language;
 }
 
+/** Spellings of one artist, e.g. ["林俊杰", "JJ Lin"]. The first is the name shown. */
+export interface ArtistAlias {
+  id: string;
+  names: string[];
+  updatedAt: number;
+}
+
 export interface LibraryBackup {
   format: 'fretbook-backup';
   version: 1;
@@ -196,6 +203,7 @@ export interface LibraryBackup {
   prefs: SongPrefs[];
   /** Added later; older backups have none. */
   medleys?: Medley[];
+  artistAliases?: ArtistAlias[];
 }
 
 export type ImportMode = 'merge' | 'overwrite';

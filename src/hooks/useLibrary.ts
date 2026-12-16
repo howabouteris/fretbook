@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { buildAliasIndex } from '../utils/artists';
 import { storage } from '../services/storageAdapter';
 
 // `undefined` = still loading, `null` = not found.
@@ -15,3 +17,9 @@ export const usePlaylist = (id: string | undefined) => useLiveQuery(async () => 
 export const useAllPrefs = () => useLiveQuery(() => storage.listPrefs(), []);
 export const useMedleys = () => useLiveQuery(() => storage.listMedleys(), []);
 export const useMedley = (id: string | undefined) => useLiveQuery(async () => (id ? ((await storage.getMedley(id)) ?? null) : null), [id]);
+export const useArtistAliases = () => useLiveQuery(() => storage.listArtistAliases(), []);
+/** Lookup of linked artist spellings. Empty while loading. */
+export function useAliasIndex() {
+  const groups = useArtistAliases();
+  return useMemo(() => buildAliasIndex(groups), [groups]);
+}

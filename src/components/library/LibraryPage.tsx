@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArrowUpDown, CheckSquare, Sparkles, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
 import { useFilters } from '../../context/FiltersContext';
-import { useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
+import { useAliasIndex, useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
 import { filterSongs } from '../../utils/search';
 import { storage } from '../../services/storageAdapter';
 import { LANGUAGES, type Song } from '../../types/song';
@@ -16,7 +16,7 @@ import { SongRow } from './SongRow';
 import { cleanTitle } from '../../utils/titleList';
 import { SORT_OPTIONS, sortSongs, type SortMode } from '../../utils/sort';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
-import { listArtists } from '../../utils/artists';
+import { canonicalKey, listArtists } from '../../utils/artists';
 
 export function LibraryPage() {
   const songs = useSongs();
@@ -78,11 +78,12 @@ export function LibraryPage() {
     setSelectMode(false);
   };
 
+  const aliases = useAliasIndex();
   const [sort, setSort] = useLocalSetting<SortMode>('library.sort', 'title');
-  const results = useMemo(() => (songs ? sortSongs(filterSongs(songs, filters), sort) : []), [songs, filters, sort]);
+  const results = useMemo(() => (songs ? sortSongs(filterSongs(songs, filters, aliases), sort) : []), [songs, filters, sort, aliases]);
   const allTags = useMemo(() => [...new Set((songs ?? []).flatMap((s) => s.tags))].sort(), [songs]);
-  const artists = useMemo(() => listArtists(songs ?? []), [songs]);
-  const artistName = artists.find((a) => a.key === filters.artist)?.name ?? filters.artist;
+  const artists = useMemo(() => listArtists(songs ?? [], aliases), [songs, aliases]);
+  const artistName = artists.find((a) => a.key === canonicalKey(filters.artist, aliases, true))?.name ?? filters.artist;
   const languagesInUse = useMemo(() => LANGUAGES.filter((l) => songs?.some((s) => s.language === l)), [songs]);
 
   useEffect(() => {
@@ -240,15 +241,15 @@ export function LibraryPage() {
       </div>
         <select
           aria-label="Filter by artist"
-          value={filters.artist}
+          value={filters.artist && canonicalKey(filters.artist, aliases, true)}
           onChange={(e) => setFilters({ artist: e.target.value })}
           className={cx(inputClass, 'h-9 w-full py-0 text-xs sm:w-48 sm:text-sm', filters.artist && 'border-zinc-900 dark:border-zinc-100')}
         >
           <option value="">Artist: any ({artists.length})</option>
-          {filters.artist && !artists.some((a) => a.key === filters.artist) && <option value={filters.artist}>{artistName}</option>}
+          {filters.artist && !artists.some((a) => a.key === canonicalKey(filters.artist, aliases, true)) && <option value={filters.artist}>{artistName}</option>}
           {artists.map((a) => (
             <option key={a.key} value={a.key}>
-              {a.name} ({a.count})
+              {a.name}{a.aka.length ? ` · ${a.aka.join(' · ')}` : ''} ({a.count})
             </option>
           ))}
         </select>

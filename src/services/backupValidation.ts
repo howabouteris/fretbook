@@ -12,6 +12,7 @@ import {
   type LibraryBackup,
   type LyricLine,
   type Medley,
+  type ArtistAlias,
   type Playlist,
   type Song,
   type SongPrefs,
@@ -140,6 +141,12 @@ function medley(v: unknown): Medley | null {
   };
 }
 
+function artistAlias(v: unknown): ArtistAlias | null {
+  if (!isObj(v) || typeof v.id !== 'string' || !Array.isArray(v.names)) return null;
+  const names = [...new Set(v.names.filter((n): n is string => typeof n === 'string' && n.trim() !== '').map((n) => n.trim()))];
+  return names.length >= 2 ? { id: v.id, names, updatedAt: num(v.updatedAt, Date.now()) } : null;
+}
+
 function prefs(v: unknown): SongPrefs | null {
   if (!isObj(v) || typeof v.songId !== 'string') return null;
   return { songId: v.songId, transpose: num(v.transpose), capo: num(v.capo), updatedAt: num(v.updatedAt) };
@@ -169,6 +176,7 @@ export function validateBackup(data: unknown): { backup: LibraryBackup; warnings
       playlists,
       prefs: pick(data.prefs, prefs, 'preference record(s)').filter((p) => songIds.has(p.songId)),
       medleys: pick(data.medleys, medley, 'medley(s)'),
+      artistAliases: pick(data.artistAliases, artistAlias, 'artist alias(es)'),
     },
     warnings,
   };

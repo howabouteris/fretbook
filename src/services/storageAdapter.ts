@@ -7,6 +7,7 @@
  * adapter should keep writing through to IndexedDB (local-first) and sync in
  * the background, so the UI keeps working offline.
  */
+import { mergeAliasGroups } from '../utils/artists';
 import { db } from '../db/db';
 import { applyProgress } from '../utils/progress';
 import type {
@@ -16,6 +17,7 @@ import type {
   ImportReport,
   LibraryBackup,
   Medley,
+  ArtistAlias,
   Playlist,
   Song,
   SongPrefs,
@@ -49,6 +51,8 @@ export interface StorageAdapter {
   createMedley(name: string, init?: Partial<Pick<Medley, 'key' | 'capo' | 'progression' | 'parts'>>): Promise<Medley>;
   updateMedley(id: string, patch: Partial<Omit<Medley, 'id' | 'createdAt' | 'updatedAt'>>): Promise<void>;
   deleteMedley(id: string): Promise<void>;
+  listArtistAliases(): Promise<ArtistAlias[]>;
+  saveArtistAliases(put: ArtistAlias[], remove: string[]): Promise<void>;
 
   getPrefs(songId: string): Promise<SongPrefs | undefined>;
   savePrefs(prefs: Omit<SongPrefs, 'updatedAt'>): Promise<void>;
@@ -213,6 +217,15 @@ export class DexieStorageAdapter implements StorageAdapter {
   async deleteMedley(id: string) {
     await db.medleys.delete(id);
   }
+  listArtistAliases() {
+    return db.artistAliases.toArray();
+  }
+  async saveArtistAliases(put: ArtistAlias[], remove: string[]) {
+    await db.transaction('rw', db.artistAliases, async () => {
+      if (remove.length) await db.artistAliases.bulkDelete(remove);
+      if (put.length) await db.artistAliases.bulkPut(put);
+    });
+  }
 
   getPrefs(songId: string) {
     return db.prefs.get(songId);
@@ -234,17 +247,17 @@ export class DexieStorageAdapter implements StorageAdapter {
   }
 
   async exportLibrary(): Promise<LibraryBackup> {
-    const [songs, playlists, prefs, medleys] = await Promise.all([db.songs.toArray(), db.playlists.toArray(), db.prefs.toArray(), db.medleys.toArray()]);
-    return { format: 'fretbook-backup', version: 1, exportedAt: new Date().toISOString(), songs, playlists, prefs, medleys };
+    const [songs, playlists, prefs, medleys, artistAliases] = await Promise.all([db.songs.toArray(), db.playlists.toArray(), db.prefs.toArray(), db.medleys.toArray(), db.artistAliases.toArray()]);
+    return { format: 'fretbook-backup', version: 1, exportedAt: new Date().toISOString(), songs, playlists, prefs, medleys, artistAliases };
   }
 
   async importLibrary(data: unknown, mode: ImportMode): Promise<ImportReport> {
     const { backup, warnings } = validateBackup(data);
     const report: ImportReport = { mode, songsAdded: 0, songsUpdated: 0, songsSkipped: 0, playlistsAdded: 0, playlistsUpdated: 0, warnings };
 
-    await db.transaction('rw', [db.songs, db.playlists, db.prefs, db.entryIndex, db.medleys], async () => {
+    await db.transaction('rw', [db.songs, db.playlists, db.prefs, db.entryIndex, db.medleys, db.artistAliases], async () => {
       if (mode === 'overwrite') {
-        await Promise.all([db.songs.clear(), db.playlists.clear(), db.prefs.clear(), db.entryIndex.clear(), db.medleys.clear()]);
+        await Promise.all([db.songs.clear(), db.playlists.clear(), db.prefs.clear(), db.entryIndex.clear(), db.medleys.clear(), db.artistAliases.clear()]);
       }
       for (const song of backup.songs) {
         const existing = mode === 'merge' ? await db.songs.get(song.id) : undefined;
@@ -270,6 +283,12 @@ export class DexieStorageAdapter implements StorageAdapter {
         if (existing && existing.updatedAt >= m.updatedAt) continue;
         if (!existing) report.medleysAdded = (report.medleysAdded ?? 0) + 1;
         await db.medleys.put(m);
+      }
+      if (backup.artistAliases?.length) {
+        // Merge by spelling, so the same link made on two devices doesn't end up twice.
+        const merged = mergeAliasGroups(await db.artistAliases.toArray(), backup.artistAliases);
+        await db.artistAliases.clear();
+        await db.artistAliases.bulkPut(merged);
       }
       for (const pr of backup.prefs) {
         const existing = mode === 'merge' ? await db.prefs.get(pr.songId) : undefined;
