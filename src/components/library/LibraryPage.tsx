@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, CheckSquare, LayoutGrid, List, SlidersHorizontal, Sparkles, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
+import { Archive, CheckSquare, LayoutGrid, List, Pencil, SlidersHorizontal, Sparkles, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
 import { useFilters } from '../../context/FiltersContext';
 import { useAliasIndex, useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
 import { filterSongs } from '../../utils/search';
@@ -420,6 +420,15 @@ export function LibraryPage() {
                 >
                   {selected.has(s.id) ? <CheckSquare className="size-5 text-brand-700 dark:text-brand-300" /> : <Square className="size-5" />}
                 </button>
+                {/* Desktop only: shows on hover or keyboard focus. Phones edit from the song page. */}
+                <a
+                  href={`#/edit/${encodeURIComponent(s.id)}`}
+                  aria-label={`Edit ${s.title}`}
+                  title="Edit song"
+                  className="absolute top-1.5 right-1.5 hidden rounded-lg bg-white/85 p-1.5 text-zinc-600 shadow-sm transition-opacity hover:text-zinc-900 lg:block lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100 dark:bg-zinc-900/80 dark:text-zinc-300 dark:hover:text-white"
+                >
+                  <Pencil className="size-4" />
+                </a>
               </li>
             ))}
           </ul>
