@@ -165,7 +165,9 @@
 }
 /* Dark mode chords glow faintly, like stars. Small enough that the letter edges stay crisp. */
 .dark .chord-glow {
-  text-shadow: 0 0 0.5em oklch(91% 0.12 98 / 0.35);
+  text-shadow:
+    0 0 0.25em oklch(91% 0.12 98 / 0.45),
+    0 0 0.8em oklch(91% 0.12 98 / 0.4);
 }
 
 .chord-bump {
