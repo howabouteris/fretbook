@@ -92,7 +92,7 @@ function ChordCard({ name }: { name: string }) {
   const pos = found.positions[i % n]!;
   return (
     <div className="flex flex-col items-center px-2 pt-2 pb-1">
-      <p className="font-mono text-base font-bold text-amber-800 dark:text-amber-300">{found.shown}</p>
+      <p className="font-mono text-base font-bold text-amber-800 dark:text-moon">{found.shown}</p>
       {found.bassNote && <p className="text-xs text-zinc-500">play {found.bassNote} in the bass</p>}
       <ChordDiagram position={pos} name={found.shown} />
       {n > 1 && (
