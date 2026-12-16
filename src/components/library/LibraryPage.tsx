@@ -276,6 +276,17 @@ export function LibraryPage() {
       {selected.size > 0 && (
         <div className="sticky top-2 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
           <Badge>{selected.size} selected</Badge>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="whitespace-nowrap"
+            onClick={() => {
+              setSelected(new Set());
+              setSelectMode(false);
+            }}
+          >
+            <X className="size-4" /> Deselect all
+          </Button>
           <form
             className="flex items-center gap-1"
             onSubmit={(e) => {
@@ -383,17 +394,6 @@ export function LibraryPage() {
           >
             <Trash2 className="size-4" /> Delete
           </Button>
-          <button
-            type="button"
-            className="ml-auto p-1 text-zinc-500"
-            onClick={() => {
-              setSelected(new Set());
-              setSelectMode(false);
-            }}
-            aria-label="Clear selection"
-          >
-            <X className="size-4" />
-          </button>
         </div>
       )}
 
