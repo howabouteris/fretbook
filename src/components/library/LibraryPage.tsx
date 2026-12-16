@@ -403,7 +403,8 @@ export function LibraryPage() {
         </EmptyState>
       ) : (
         view === 'tiles' ? (
-          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 min-[1360px]:grid-cols-3">
+          // As many columns as fit at 16rem or more each, never more than 3, so it tracks both window width and text size.
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(16rem,calc((100%_-_2rem)/3))),1fr))] gap-4">
             {results.map((s) => (
               <li key={s.id} className="group relative flex">
                 <SongCard song={s} highlightProgression={filters.progression} />
