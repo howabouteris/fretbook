@@ -13,7 +13,7 @@
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-const TASKS = new Set(['lookup', 'romanize', 'tagProgressions', 'extractEntryPoints', 'test']);
+const TASKS = new Set(['lookup', 'tempo', 'romanize', 'tagProgressions', 'extractEntryPoints', 'test']);
 const MAX_INPUT_CHARS = 24_000;
 
 interface AiRequestBody {
@@ -71,8 +71,8 @@ export default {
     if (system.length + user.length > MAX_INPUT_CHARS) return json(413, { error: 'Song is too long for one request.' });
 
     const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-    // Song lookup needs live web results; everything else is pure text work and returns JSON.
-    const useSearch = task === 'lookup';
+    // Song and tempo lookups need live web results; everything else is pure text work and returns JSON.
+    const useSearch = task === 'lookup' || task === 'tempo';
     const payload = {
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: user }] }],

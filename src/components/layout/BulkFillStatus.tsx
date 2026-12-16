@@ -3,10 +3,11 @@ import { ChevronDown, Loader2, Sparkles, X } from 'lucide-react';
 import { dismissBulkFill, stopBulkFill, useBulkFill, type FillOutcome } from '../../services/bulkFill';
 import { cx } from '../ui/primitives';
 
-const LABEL: Record<FillOutcome, string> = { filled: 'Filled', romanised: 'Romanised', skipped: 'Skipped', failed: 'Failed' };
+const LABEL: Record<FillOutcome, string> = { filled: 'Filled', romanised: 'Romanised', tempo: 'Tempo', skipped: 'Skipped', failed: 'Failed' };
 const TONE: Record<FillOutcome, string> = {
   filled: 'text-emerald-600 dark:text-emerald-400',
   romanised: 'text-emerald-600 dark:text-emerald-400',
+  tempo: 'text-emerald-600 dark:text-emerald-400',
   skipped: 'text-zinc-500',
   failed: 'text-rose-600 dark:text-rose-400',
 };
@@ -20,7 +21,7 @@ export function BulkFillStatus() {
   if (!s.total) return null;
   const done = s.results.length;
   const count = (o: FillOutcome) => s.results.filter((r) => r.outcome === o).length;
-  const ok = count('filled') + count('romanised');
+  const ok = count('filled') + count('romanised') + count('tempo');
   // Bottom-left: above the phone tab bar and performance bar; inside the sidebar column on desktop.
   const corner = 'fixed left-2 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 lg:left-4 lg:bottom-4';
 

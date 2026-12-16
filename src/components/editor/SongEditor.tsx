@@ -75,6 +75,7 @@ function initialMeta(d: ImportDraft | null): Meta {
     originalKey: d.meta.key && parseKey(d.meta.key) ? d.meta.key : BLANK.originalKey,
     capo: d.meta.capo ?? 0,
     bpm: d.meta.bpm ? String(d.meta.bpm) : '',
+    timeSignature: d.meta.bpm ? d.meta.timeSignature ?? '' : '',
     progressions: d.progressions,
   };
 }
@@ -203,6 +204,7 @@ export function SongEditor({ id }: { id: string }) {
         originalKey: d.meta.key && parseKey(d.meta.key) ? d.meta.key : m.originalKey,
         capo: d.meta.capo ?? m.capo,
         bpm: m.bpm || (d.meta.bpm ? String(d.meta.bpm) : ''),
+        timeSignature: m.timeSignature || (!m.bpm && d.meta.bpm ? d.meta.timeSignature ?? '' : ''),
         progressions: [...new Set([...m.progressions, ...d.progressions])],
       }));
       setDraftNotes(notes);

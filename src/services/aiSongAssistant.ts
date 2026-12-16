@@ -15,7 +15,7 @@ import { generateEntryPoints, suggestedEntryPoints } from '../utils/entryPoints'
 import { detectProgressions } from '../utils/progressions';
 import { loadToSimplified, loadToTraditional, convertTokens } from '../utils/chinese';
 
-export type AssistantCapability = 'lookup' | 'romanize' | 'tagProgressions' | 'extractEntryPoints' | 'cleanPaste';
+export type AssistantCapability = 'lookup' | 'tempo' | 'romanize' | 'tagProgressions' | 'extractEntryPoints' | 'cleanPaste';
 
 export interface LookupQuery {
   title: string;
@@ -23,10 +23,30 @@ export interface LookupQuery {
   language?: Language;
 }
 
+export interface TempoResult {
+  bpm?: number;
+  timeSignature?: string;
+  notes: string[];
+}
+
+/** Tempos outside this range are almost always a misread (or double/half time), so they're dropped. */
+export const BPM_RANGE = [40, 240] as const;
+
+/** Keep an AI-sourced tempo only if it's a plausible whole bpm and a normal time signature. */
+export function cleanTempo(bpm: unknown, timeSignature: unknown): { bpm?: number; timeSignature?: string } {
+  const n = typeof bpm === 'string' ? Number(bpm) : bpm;
+  const ok = typeof n === 'number' && Number.isFinite(n) && n >= BPM_RANGE[0] && n <= BPM_RANGE[1];
+  const ts = typeof timeSignature === 'string' ? timeSignature.replace(/\s/g, '') : '';
+  return {
+    bpm: ok ? Math.round(n) : undefined,
+    timeSignature: /^(2|3|4|5|6|7|9|12)\/(2|4|8)$/.test(ts) ? ts : undefined,
+  };
+}
+
 export interface ImportDraft {
   /** Editor source text (inline chords + @ romanisation lines). */
   source: string;
-  meta: SourceMeta & { language?: Language; romanizationSystem?: RomanizationSystem };
+  meta: SourceMeta & { language?: Language; romanizationSystem?: RomanizationSystem; timeSignature?: string };
   progressions: string[];
   notes: string[];
   /** Where the content came from, for your own records. */
@@ -47,6 +67,8 @@ export interface SongAssistant {
   cleanPaste(raw: string, language: Language): Promise<ImportDraft>;
   /** Find chords/lyrics online. Requires a network + backend. */
   lookupSong(query: LookupQuery): Promise<ImportDraft>;
+  /** Find the tempo of the original recording (a cheaper call than a full lookup). */
+  findTempo(query: LookupQuery): Promise<TempoResult>;
   /** Produce one reading per unit. Offline helper can't do this reliably. */
   romanize(req: RomanizeRequest): Promise<string[]>;
   tagProgressions(song: Song): Promise<string[]>;
@@ -89,6 +111,10 @@ export class LocalHeuristicAssistant implements SongAssistant {
 
   async lookupSong(): Promise<ImportDraft> {
     throw new AssistantUnavailableError('lookup', 'Online lookup needs an LLM/search backend. Paste lyrics and chords instead.');
+  }
+
+  async findTempo(): Promise<TempoResult> {
+    throw new AssistantUnavailableError('tempo', 'Tempo lookup needs an LLM/search backend. Type the bpm in the editor instead.');
   }
 
   async romanize(): Promise<string[]> {
@@ -138,7 +164,13 @@ export const PROMPTS = {
   lookup: (q: LookupQuery) =>
     `Find the chords and lyrics for "${q.title}"${q.artist ? ` by ${q.artist}` : ''}${q.language ? ` (${q.language})` : ''}. ` +
     'Return editor source using [Section] headers, inline [Chord] markup before the syllable, and include source URLs in notes. ' +
+    'If a source states the tempo of the original recording, also return bpm (the beat a guitarist would count) and timeSignature (e.g. "4/4"); otherwise leave them out. ' +
     'Respect copyright: only return content the user is licensed to store.',
+  tempo: (q: LookupQuery) =>
+    `Find the tempo of the original recording of "${q.title}"${q.artist ? ` by ${q.artist}` : ''}${q.language ? ` (${q.language})` : ''}. ` +
+    'Prefer song-tempo databases (such as SongBPM, GetSongBPM or Tunebat) and check the result matches this exact song and artist. ' +
+    'Return bpm as the main beat a guitarist would count along to, not double or half time, and timeSignature (e.g. "4/4", "3/4", "6/8"). ' +
+    'If you cannot find it or sources disagree a lot, leave bpm out. Put source URLs in notes.',
   romanize: (r: RomanizeRequest) =>
     `Give the ${r.system} reading for each ${r.language} unit, in order, one string per unit. ` +
     `Use tone marks/numbers standard for ${r.system}. Units: ${JSON.stringify(r.units)}`,
@@ -150,7 +182,8 @@ export const PROMPTS = {
 } as const;
 
 const SCHEMAS = {
-  draft: { type: 'object', properties: { source: { type: 'string' }, title: { type: 'string' }, artist: { type: 'string' }, key: { type: 'string' }, capo: { type: 'number' }, notes: { type: 'array', items: { type: 'string' } } }, required: ['source'] },
+  draft: { type: 'object', properties: { source: { type: 'string' }, title: { type: 'string' }, artist: { type: 'string' }, key: { type: 'string' }, capo: { type: 'number' }, bpm: { type: 'number' }, timeSignature: { type: 'string' }, notes: { type: 'array', items: { type: 'string' } } }, required: ['source'] },
+  tempo: { type: 'object', properties: { bpm: { type: 'number' }, timeSignature: { type: 'string' }, notes: { type: 'array', items: { type: 'string' } } } },
   strings: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' } } }, required: ['items'] },
   entries: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { section: { type: 'string' }, lineIndex: { type: 'number' } } } } }, required: ['items'] },
 } as const;
@@ -162,7 +195,7 @@ function parseJson<T>(raw: string): T {
 
 export class LlmSongAssistant implements SongAssistant {
   readonly name = 'LLM assistant';
-  readonly capabilities = new Set<AssistantCapability>(['lookup', 'romanize', 'tagProgressions', 'extractEntryPoints', 'cleanPaste']);
+  readonly capabilities = new Set<AssistantCapability>(['lookup', 'tempo', 'romanize', 'tagProgressions', 'extractEntryPoints', 'cleanPaste']);
   private readonly local = new LocalHeuristicAssistant();
   private readonly transport: LlmTransport;
 
@@ -176,14 +209,20 @@ export class LlmSongAssistant implements SongAssistant {
 
   async lookupSong(q: LookupQuery): Promise<ImportDraft> {
     const raw = await this.transport({ task: 'lookup', system: PROMPTS.system, user: PROMPTS.lookup(q), responseSchema: SCHEMAS.draft });
-    const r = parseJson<{ source: string; title?: string; artist?: string; key?: string; capo?: number; notes?: string[] }>(raw);
+    const r = parseJson<{ source: string; title?: string; artist?: string; key?: string; capo?: number; bpm?: unknown; timeSignature?: unknown; notes?: string[] }>(raw);
     return {
       source: r.source,
-      meta: { title: r.title ?? q.title, artist: r.artist ?? q.artist, key: r.key, capo: r.capo, language: q.language },
+      meta: { title: r.title ?? q.title, artist: r.artist ?? q.artist, key: r.key, capo: r.capo, ...cleanTempo(r.bpm, r.timeSignature), language: q.language },
       progressions: [],
       notes: ['Generated by an LLM: verify every line and chord before saving.', ...(r.notes ?? [])],
       provenance: 'llm',
     };
+  }
+
+  async findTempo(q: LookupQuery): Promise<TempoResult> {
+    const raw = await this.transport({ task: 'tempo', system: PROMPTS.system, user: PROMPTS.tempo(q), responseSchema: SCHEMAS.tempo });
+    const r = parseJson<{ bpm?: unknown; timeSignature?: unknown; notes?: string[] }>(raw);
+    return { ...cleanTempo(r.bpm, r.timeSignature), notes: Array.isArray(r.notes) ? r.notes.filter((n) => typeof n === 'string') : [] };
   }
 
   async romanize(req: RomanizeRequest): Promise<string[]> {
@@ -228,9 +267,10 @@ export function missingRomanizationUnits(sections: SongSection[]): string[] {
 }
 
 /** What "Fill with AI" will do to a song: nothing to do means it's skipped without an AI call. */
-export function fillPlan(song: Song): 'lookup' | 'romanise' | 'none' {
+export function fillPlan(song: Song): 'lookup' | 'romanise' | 'tempo' | 'none' {
   if (!song.sections.length) return 'lookup';
   if (song.romanizationSystem !== 'none' && missingRomanizationUnits(song.sections).length) return 'romanise';
+  if (!song.bpm) return 'tempo';
   return 'none';
 }
 

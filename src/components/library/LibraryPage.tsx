@@ -9,7 +9,7 @@ import { PRESET_PROGRESSIONS, normaliseProgression } from '../../utils/progressi
 import { PROGRESS_PARTS, levelLabel } from '../../utils/progress';
 import { MAX_ENTRY_POINTS, hasTooManyEntryPoints, suggestedEntryPoints } from '../../utils/entryPoints';
 import { getSongAssistant } from '../../services/aiSongAssistant';
-import { COST_PER_SONG_USD, fillPlan, startBulkFill, useBulkFill } from '../../services/bulkFill';
+import { COST_PER_SONG_USD, TEMPO_COST_SHARE, fillPlan, startBulkFill, useBulkFill } from '../../services/bulkFill';
 import { useToast } from '../ui/Toast';
 import { Badge, Button, Chip, EmptyState, cx, inputClass } from '../ui/primitives';
 import { SongRow } from './SongRow';
@@ -57,23 +57,28 @@ export function LibraryPage() {
   const aiOn = getSongAssistant().capabilities.has('lookup');
   const fillWithAi = () => {
     const todo = chosen.filter((s) => fillPlan(s) !== 'none');
-    if (!todo.length) return toast('Those songs already have lyrics and romanisation.');
-    const lookups = todo.filter((s) => fillPlan(s) === 'lookup').length;
-    const romanOnly = todo.length - lookups;
+    if (!todo.length) return toast('Those songs already have lyrics, romanisation and tempo.');
+    const plans = todo.map(fillPlan);
+    const lookups = plans.filter((p) => p === 'lookup').length;
+    const romanOnly = plans.filter((p) => p === 'romanise').length;
+    const tempoOnly = plans.filter((p) => p === 'tempo').length;
+    // Songs that get lyrics or romanisation but no tempo from the lookup need one extra tempo search.
+    const extraTempo = todo.filter((s) => fillPlan(s) === 'romanise' && !s.bpm).length;
     const [lo, hi] = COST_PER_SONG_USD;
     // Romanisation alone is roughly a third of a full lookup.
-    const est = (per: number) => (lookups * per + romanOnly * per * 0.3).toFixed(2);
+    const est = (per: number) => (lookups * per + romanOnly * per * 0.3 + (tempoOnly + extraTempo) * per * TEMPO_COST_SHARE).toFixed(2);
     const lines = [
       `Fill ${todo.length} song(s) with AI?`,
       '',
-      `${lookups} need lyrics and chords found; ${romanOnly} only need romanisation.`,
+      [lookups && `${lookups} need lyrics and chords found`, romanOnly && `${romanOnly} need romanisation`, tempoOnly && `${tempoOnly} only need a tempo (bpm)`].filter(Boolean).join('; ') + '.',
+      'Songs without a bpm also get one looked up. AI tempos can be off, so check them while you play.',
       chosen.length > todo.length ? `${chosen.length - todo.length} already complete will be skipped.` : '',
       '',
       `Estimated Gemini cost: about US$${est(lo)} to ${est(hi)} (rough estimate).`,
       'Results are saved straight away and marked "AI: check me".',
       fill.running ? 'AI is already working, so these join the end of the queue.' : '',
     ];
-    if (!confirm(lines.filter((l, i) => l || i === 1 || i === 4).join('\n'))) return;
+    if (!confirm(lines.filter((l, i) => l || i === 1 || i === 5).join('\n'))) return;
     void startBulkFill(todo);
     setSelected(new Set());
     setSelectMode(false);

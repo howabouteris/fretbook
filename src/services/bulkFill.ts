@@ -16,10 +16,13 @@ export const AI_CHECK_TAG = 'ai-check';
 /** Device setting (useLocalSetting key): romanise missing readings in the background after you save a song. */
 export const AUTO_ROMANISE_SETTING = 'ai.autoRomanise';
 
+/** A tempo-only lookup is one short search, roughly a fifth of a full lookup. */
+export const TEMPO_COST_SHARE = 0.2;
+
 /** Rough Gemini cost per song in US dollars (lyrics + chords + romanisation), from list prices. An estimate, not a quote. */
 export const COST_PER_SONG_USD = [0.04, 0.1] as const;
 
-export type FillOutcome = 'filled' | 'romanised' | 'skipped' | 'failed';
+export type FillOutcome = 'filled' | 'romanised' | 'tempo' | 'skipped' | 'failed';
 export interface FillResult {
   id: string;
   title: string;
@@ -66,7 +69,8 @@ let queue: string[] = [];
 export const isQueued = (id: string) => queue.includes(id) || (state.running && state.currentId === id);
 
 /**
- * Fill songs one at a time: find lyrics and chords for empty ones, then add missing romanisation.
+ * Fill songs one at a time: find lyrics and chords for empty ones, add missing romanisation, and find the
+ * tempo (bpm) for songs that don't have one.
  * Saves each as it goes and keeps running while you use the rest of the app. If a run is already
  * going, the songs are added to the end of it.
  */
@@ -108,7 +112,7 @@ async function run() {
     try {
       const plan = fillPlan(song);
       if (plan === 'none') {
-        record({ id: song.id, title: song.title, outcome: 'skipped', message: 'Already has lyrics and romanisation' });
+        record({ id: song.id, title: song.title, outcome: 'skipped', message: 'Already has lyrics, romanisation and tempo' });
         continue;
       }
       let next: Song = { ...song };
@@ -123,6 +127,8 @@ async function run() {
           artist: song.artist || d.meta.artist || '',
           originalKey: d.meta.key && parseKey(d.meta.key) ? d.meta.key : song.originalKey,
           capo: d.meta.capo ?? song.capo,
+          bpm: song.bpm || d.meta.bpm,
+          timeSignature: song.timeSignature || (d.meta.bpm ? d.meta.timeSignature : undefined),
           notes: song.notes || (sources.length ? `AI notes and sources:\n${sources.join('\n')}` : undefined),
         };
       }
@@ -138,6 +144,25 @@ async function run() {
             romanMissed = true; // keep the lyrics; romanisation can be added later
           }
         }
+      }
+      // Tempo: the lookup may already have found it; otherwise one short search. A miss here never loses the lyrics.
+      let tempoNote: string | undefined;
+      if (!next.bpm) {
+        try {
+          const t = await withRetry(() => assistant.findTempo({ title: next.title, artist: next.artist || undefined, language: next.language }));
+          if (t.bpm) {
+            next = { ...next, bpm: t.bpm, timeSignature: next.timeSignature || t.timeSignature };
+            const src = t.notes.filter((n) => /https?:\/\//.test(n));
+            if (src.length) next = { ...next, notes: [next.notes, `Tempo sources:\n${src.join('\n')}`].filter(Boolean).join('\n\n') };
+          } else tempoNote = 'tempo not found';
+        } catch (e) {
+          if (isFatal(e)) throw e;
+          tempoNote = 'tempo lookup failed';
+        }
+      }
+      if (plan === 'tempo' && !next.bpm) {
+        record({ id: song.id, title: song.title, outcome: 'failed', message: tempoNote === 'tempo not found' ? 'AI could not find a reliable tempo' : 'Tempo lookup failed, try again later' });
+        continue;
       }
       // Don't overwrite a song you edited while this was running.
       const fresh = await storage.getSong(song.id);
@@ -155,8 +180,11 @@ async function run() {
       record({
         id: song.id,
         title: song.title,
-        outcome: plan === 'lookup' ? 'filled' : 'romanised',
-        message: romanMissed ? 'Lyrics and chords added; romanisation failed, try again later' : undefined,
+        outcome: plan === 'lookup' ? 'filled' : plan === 'romanise' ? 'romanised' : 'tempo',
+        message:
+          [romanMissed ? 'romanisation failed, try again later' : '', plan !== 'tempo' ? tempoNote ?? '' : '', plan === 'tempo' || next.bpm !== song.bpm ? `${next.bpm} bpm` : '']
+            .filter(Boolean)
+            .join('; ') || undefined,
       });
     } catch (e) {
       record({ id: song.id, title: song.title, outcome: 'failed', message: e instanceof Error ? e.message : String(e) });
