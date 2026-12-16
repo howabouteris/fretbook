@@ -27,11 +27,11 @@ export function MedleysPage() {
         </p>
       </header>
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => void newMedley('canon')}
-          className="flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 p-4 text-left hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
+          className="flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 p-4 text-left whitespace-normal hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
         >
           <span className="flex items-center gap-2 font-medium">
             <Shuffle className="size-4" /> Canon medley
@@ -41,7 +41,7 @@ export function MedleysPage() {
         <button
           type="button"
           onClick={() => void newMedley('mashup')}
-          className="flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 p-4 text-left hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
+          className="flex flex-col items-start gap-1 rounded-2xl border border-zinc-200 p-4 text-left whitespace-normal hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
         >
           <span className="flex items-center gap-2 font-medium">
             <Plus className="size-4" /> Free mashup

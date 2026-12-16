@@ -69,7 +69,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-svh">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-2">
         Skip to content
       </a>

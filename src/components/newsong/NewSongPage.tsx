@@ -70,7 +70,7 @@ function ChooseStep() {
   ];
   return (
     <Shell title="Add a song" subtitle="How would you like to start? You can review everything before it's saved.">
-      <ul className="grid gap-3">
+      <ul className="grid grid-cols-1 gap-3">
         {options.map(({ href, icon: Icon, title, body, badge, onClick }) => (
           <li key={href}>
             <a
@@ -155,7 +155,7 @@ function AiSearchStep() {
         </div>
       )}
       <form
-        className="grid gap-4 sm:grid-cols-2"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready && title.trim()) void search();

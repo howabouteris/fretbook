@@ -106,7 +106,7 @@ export function ChainFinder() {
           <p className="text-sm text-zinc-500" aria-live="polite">
             {results.length} starting point{results.length === 1 ? '' : 's'}
           </p>
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {results.map((r) => {
               const song = songMap.get(r.songId);
               return song ? <EntryCard key={`${r.songId}|${r.id}`} row={r} song={song} prefs={prefMap.get(r.songId)} /> : null;
@@ -127,7 +127,7 @@ function EntryCard({ row, song, prefs }: { row: EntryIndexRow; song: Song; prefs
       <button
         type="button"
         onClick={() => navigate({ name: 'song', id: song.id, section: row.sectionId, line: row.lineIndex })}
-        className="flex w-full flex-col gap-2 rounded-2xl border border-zinc-200 p-4 text-left transition-colors hover:border-zinc-400 active:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-600 dark:active:bg-zinc-900"
+        className="flex w-full flex-col gap-2 rounded-2xl border border-zinc-200 p-4 text-left whitespace-normal transition-colors hover:border-zinc-400 active:bg-zinc-50 dark:border-zinc-800 dark:hover:border-zinc-600 dark:active:bg-zinc-900"
       >
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
@@ -135,7 +135,7 @@ function EntryCard({ row, song, prefs }: { row: EntryIndexRow; song: Song; prefs
               {firstIdx >= 0 ? (
                 <>
                   {chars.slice(0, firstIdx).join('')}
-                  <mark className="rounded bg-amber-200 px-0.5 text-zinc-900 dark:bg-amber-400">{row.firstChar}</mark>
+                  <mark className="-mx-[0.12em] rounded bg-amber-200 px-[0.12em] text-zinc-900 dark:bg-amber-400">{row.firstChar}</mark>
                   {chars.slice(firstIdx + 1).join('')}
                 </>
               ) : (

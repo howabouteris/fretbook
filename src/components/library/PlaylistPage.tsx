@@ -45,7 +45,7 @@ export function PlaylistPage({ id }: { id: string }) {
             defaultValue={playlist.name}
             key={playlist.id + playlist.name}
             onBlur={(e) => e.target.value.trim() && e.target.value !== playlist.name && void storage.updatePlaylist(playlist.id, { name: e.target.value.trim() })}
-            className="w-full bg-transparent text-2xl font-semibold tracking-tight focus:outline-none lg:text-3xl"
+            className="w-full bg-transparent text-2xl font-semibold rounded-lg tracking-tight focus-visible:outline-offset-4 lg:text-3xl"
           />
           <input
             aria-label="Description"
@@ -53,7 +53,7 @@ export function PlaylistPage({ id }: { id: string }) {
             defaultValue={playlist.description ?? ''}
             key={playlist.id + 'd'}
             onBlur={(e) => e.target.value !== (playlist.description ?? '') && void storage.updatePlaylist(playlist.id, { description: e.target.value })}
-            className="mt-1 w-full bg-transparent text-sm text-zinc-500 focus:outline-none"
+            className="mt-1 w-full bg-transparent rounded text-sm text-zinc-500 focus-visible:outline-offset-4"
           />
         </div>
         {playlist.archivedAt && (

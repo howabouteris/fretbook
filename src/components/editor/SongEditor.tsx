@@ -453,8 +453,8 @@ export function SongEditor({ id }: { id: string }) {
 
       <MetaForm meta={meta} onChange={updateMeta} detected={detectedProgressions} />
 
-      <div className="mt-4 grid min-h-0 flex-1 gap-4 lg:grid-cols-2">
-        <section className="flex min-h-[60vh] flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800">
+      <div className="mt-4 grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="flex min-h-[60svh] flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800">
           <SourceToolbar textarea={textRef} palette={palette} onChange={updateSource} language={meta.language} />
           <textarea
             ref={textRef}
@@ -464,7 +464,7 @@ export function SongEditor({ id }: { id: string }) {
             spellCheck={false}
             aria-label="Song source"
             placeholder={SOURCE_PLACEHOLDER}
-            className="min-h-[50vh] flex-1 resize-none bg-transparent p-4 font-mono text-[15px] leading-7 focus:outline-none"
+            className="min-h-[50svh] flex-1 resize-none bg-transparent p-4 font-mono text-[15px] leading-7 focus-visible:-outline-offset-2"
           />
           {(parsed.warnings.length > 0 || romanMissing > 0) && (
             <ul className="border-t border-zinc-200 px-4 py-2 text-xs text-amber-700 dark:border-zinc-800 dark:text-amber-400">
@@ -476,7 +476,7 @@ export function SongEditor({ id }: { id: string }) {
           )}
         </section>
 
-        <section className="flex min-h-[60vh] flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800">
+        <section className="flex min-h-[60svh] flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800">
           <div role="tablist" className="flex gap-1 border-b border-zinc-200 p-2 dark:border-zinc-800">
             {(
               [
@@ -491,9 +491,9 @@ export function SongEditor({ id }: { id: string }) {
                 type="button"
                 aria-selected={pane === k}
                 onClick={() => setPane(k)}
-                className={cx('inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium', pane === k ? 'bg-zinc-100 dark:bg-zinc-800' : 'text-zinc-500')}
+                className={cx('inline-flex h-9 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm font-medium sm:px-3', pane === k ? 'bg-zinc-100 dark:bg-zinc-800' : 'text-zinc-500')}
               >
-                <Icon className="size-4" /> {label}
+                <Icon className="size-4 shrink-0" /> <span className="truncate">{label}</span>
               </button>
             ))}
           </div>

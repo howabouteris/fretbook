@@ -2,9 +2,13 @@ import { memo, useMemo } from 'react';
 import type { LyricLine, Song } from '../../types/song';
 import { transposeChord } from '../../utils/chords';
 import { ChordName } from './ChordDiagram';
+import { AUTOSCROLL_TARGET } from '../../hooks/useAutoScroll';
 import { convertTokens, type ScriptMode } from '../../utils/chinese';
 import { isRomanizable } from '../../utils/songSource';
 import { cx } from '../ui/primitives';
+
+/** Latin opening quotes. CJK brackets take a full character cell and don't hang in Chinese typesetting. */
+const HANGING_QUOTE = /^[“"‘'«„]/;
 
 export type RomanMode = 'all' | 'hidden' | 'study';
 /** Lyrics columns on large screens: 1, 2, 3, or as many as fit at the current text size. Phones always use one. */
@@ -48,7 +52,7 @@ export const LyricsView = memo(function LyricsView(props: LyricsViewProps) {
   const chord = (c: string) => (shapeShift ? transposeChord(c, shapeShift, shapeKey) : c);
 
   return (
-    <div className={COLUMN_CLASS[columns]} style={{ fontSize }}>
+    <div className={COLUMN_CLASS[columns]} style={{ fontSize }} {...{ [AUTOSCROLL_TARGET]: '' }}>
       {song.sections.map((section, si) => (
         <section key={section.id} id={`sec-${section.id}`} aria-labelledby={`lbl-${section.id}`} className={cx('scroll-mt-24', columns !== '1' && 'break-inside-avoid lg:mb-8')}>
           <h2 id={`lbl-${section.id}`} className="mb-2 text-[0.6em] font-semibold tracking-widest text-zinc-500 uppercase">
@@ -138,7 +142,17 @@ function Line({
                 {t.chord ? <ChordName name={chord(t.chord)} /> : ''}
               </span>
             )}
-            <span className="text-zinc-800 dark:text-zinc-200">{text || ' '}</span>
+            <span className="text-zinc-800 dark:text-zinc-200">
+              {ti === 0 && HANGING_QUOTE.test(text) ? (
+                <>
+                  {/* An opening quote hangs into the margin so the words line up with the lines around it. */}
+                  <span className="-ml-[0.42em]">{text[0]}</span>
+                  {text.slice(1)}
+                </>
+              ) : (
+                text || ' '
+              )}
+            </span>
             {hasRoman && (
               <span className="min-h-[1.1em] pr-[0.25em] text-[0.55em] text-zinc-500 dark:text-zinc-400">
                 {showRoman && t.romanized ? t.romanized : ''}

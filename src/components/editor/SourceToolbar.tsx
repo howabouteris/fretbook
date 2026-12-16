@@ -76,7 +76,7 @@ export function SourceToolbar({
             const v = e.target.value;
             if (v) run((ta) => insertAtCursor(ta, `${ta.selectionStart > 0 ? '\n\n' : ''}[${v}]\n`));
           }}
-          className="bg-transparent text-sm focus:outline-none"
+          className="rounded bg-transparent text-sm"
         >
           <option value="">Section…</option>
           {labels.map((l) => (

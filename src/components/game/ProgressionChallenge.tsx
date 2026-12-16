@@ -67,7 +67,7 @@ export function ProgressionChallenge() {
       ) : matches.length === 0 ? (
         <EmptyState title="No songs use this progression yet">Tag progressions in the editor, or check the chords in each section.</EmptyState>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {matches.map(({ song, match }) => (
             <ProgressionCard key={song.id} song={song} prefs={prefMap.get(song.id)} sectionIds={match.sectionIds} tagged={match.tagged} />
           ))}
@@ -82,7 +82,7 @@ function ProgressionCard({ song, prefs, sectionIds, tagged }: { song: Song; pref
   const sections = song.sections.filter((s) => sectionIds.includes(s.id));
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
-      <button type="button" onClick={() => navigate({ name: 'song', id: song.id })} className="text-left">
+      <button type="button" onClick={() => navigate({ name: 'song', id: song.id })} className="min-w-0 text-left whitespace-normal">
         <div className="flex items-baseline gap-2">
           <span className="text-lg font-semibold">{song.title}</span>
           <span className="truncate text-sm text-zinc-500">{song.artist}</span>

@@ -30,14 +30,14 @@ interface Props {
 function Stepper({ label, caption, value, onDec, onInc, display }: { label: string; caption?: string; value: number; onDec: () => void; onInc: () => void; display?: string }) {
   return (
     <div className="flex items-center rounded-xl bg-zinc-100 dark:bg-zinc-800" role="group" aria-label={label}>
-      <button type="button" onClick={onDec} aria-label={`${label} down`} className="grid size-9 place-items-center rounded-l-xl hover:bg-zinc-200 sm:size-10 dark:hover:bg-zinc-700">
+      <button type="button" onClick={onDec} aria-label={`${label} down`} className="grid h-9 w-8 place-items-center rounded-l-xl hover:bg-zinc-200 sm:size-10 dark:hover:bg-zinc-700">
         <Minus className="size-4" />
       </button>
-      <div className="min-w-11 px-0.5 text-center leading-none whitespace-nowrap sm:min-w-14" aria-live="polite">
+      <div className="min-w-10 px-0.5 text-center leading-none whitespace-nowrap sm:min-w-14" aria-live="polite">
         <div className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">{caption ?? label}</div>
-        <div className="font-mono text-sm font-semibold">{display ?? value}</div>
+        <div className="text-xs font-semibold tabular-nums sm:font-mono sm:text-sm">{display ?? value}</div>
       </div>
-      <button type="button" onClick={onInc} aria-label={`${label} up`} className="grid size-9 place-items-center rounded-r-xl hover:bg-zinc-200 sm:size-10 dark:hover:bg-zinc-700">
+      <button type="button" onClick={onInc} aria-label={`${label} up`} className="grid h-9 w-8 place-items-center rounded-r-xl hover:bg-zinc-200 sm:size-10 dark:hover:bg-zinc-700">
         <Plus className="size-4" />
       </button>
     </div>
@@ -117,13 +117,22 @@ export function PerformanceBar(p: Props) {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-2 lg:bottom-4 lg:left-72">
-      <div className="pointer-events-auto flex max-w-full flex-col gap-2 rounded-2xl border p-1.5 sm:p-2 border-zinc-200 bg-white/95 shadow-lg backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95">
-        {expanded && <div className="flex flex-wrap items-center justify-center gap-2 lg:hidden">{secondary}</div>}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+      <div className="pointer-events-auto flex max-w-full flex-col gap-2 rounded-2xl border p-1 sm:p-2 border-zinc-200 bg-white/95 shadow-lg backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95">
+        {expanded && (
+          <div className="flex flex-wrap items-center justify-center gap-2 lg:hidden">
+            {p.transpose !== 0 && (
+              <button type="button" onClick={() => p.setTranspose(0)} className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-zinc-100 px-3 text-sm font-medium sm:hidden dark:bg-zinc-800">
+                <RotateCcw className="size-4" /> Back to original key
+              </button>
+            )}
+            {secondary}
+          </div>
+        )}
+        <div className="flex items-center gap-1 sm:gap-2">
           <Stepper label="Key" value={p.transpose} display={`${p.soundingKey} ${p.transpose ? sign(p.transpose) : ''}`.trim()} onDec={() => p.setTranspose(p.transpose - 1)} onInc={() => p.setTranspose(p.transpose + 1)} />
           <Stepper label="Capo" display={`${p.capo} · ${p.playedShapeKey}`} value={p.capo} onDec={() => p.setCapo(Math.max(0, p.capo - 1))} onInc={() => p.setCapo(Math.min(11, p.capo + 1))} />
           {(p.transpose !== 0) && (
-            <button type="button" aria-label="Reset key" onClick={() => p.setTranspose(0)} className="grid size-10 shrink-0 place-items-center rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800">
+            <button type="button" aria-label="Reset key" onClick={() => p.setTranspose(0)} className="hidden size-10 shrink-0 sm:grid place-items-center rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800">
               <RotateCcw className="size-4" />
             </button>
           )}
@@ -132,7 +141,7 @@ export function PerformanceBar(p: Props) {
             onClick={() => p.setScrolling(!p.scrolling)}
             aria-pressed={p.scrolling}
             aria-label={p.scrolling ? 'Pause auto-scroll' : 'Start auto-scroll'}
-            className="grid size-10 shrink-0 place-items-center rounded-xl bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+            className="grid size-9 shrink-0 place-items-center rounded-xl bg-zinc-900 text-white sm:size-10 dark:bg-zinc-100 dark:text-zinc-900"
           >
             {p.scrolling ? <Pause className="size-5" /> : <Play className="size-5" />}
           </button>
@@ -157,7 +166,7 @@ export function PerformanceBar(p: Props) {
             onClick={() => setExpanded((x) => !x)}
             aria-expanded={expanded}
             aria-label="More controls"
-            className="grid size-10 shrink-0 place-items-center rounded-xl hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800"
+            className="grid size-9 shrink-0 place-items-center rounded-xl hover:bg-zinc-100 sm:size-10 lg:hidden dark:hover:bg-zinc-800"
           >
             {expanded ? <ChevronDown className="size-5" /> : <ChevronUp className="size-5" />}
           </button>

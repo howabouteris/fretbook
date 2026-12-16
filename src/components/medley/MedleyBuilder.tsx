@@ -80,7 +80,7 @@ export function MedleyBuilder({ id }: { id: string }) {
             defaultValue={medley.name}
             key={medley.id + medley.name}
             onBlur={(e) => e.target.value.trim() && e.target.value !== medley.name && update({ name: e.target.value.trim() })}
-            className="w-full bg-transparent text-2xl font-semibold tracking-tight focus:outline-none lg:text-3xl"
+            className="w-full bg-transparent text-2xl font-semibold rounded-lg tracking-tight focus-visible:outline-offset-4 lg:text-3xl"
           />
         </div>
         <Button variant="primary" disabled={!medley.parts.length} onClick={() => navigate({ name: 'medley', id: medley.id })}>

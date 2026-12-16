@@ -23,7 +23,7 @@ export default defineConfig({
       manifest: {
         name: 'Fretbook: Songbook & Party Companion',
         short_name: 'Fretbook',
-        description: 'Offline multilingual lyrics, chords, progressions and song-chain games.',
+        description: 'A songbook for singing and playing guitar: chords, pinyin and Jyutping, capo-aware shapes and chord charts. Works offline.',
         theme_color: '#18181b',
         background_color: '#09090b',
         display: 'standalone',
@@ -38,6 +38,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+        // Link-preview image is for chat apps and social sites, not needed offline.
+        globIgnores: ['**/og-image.png'],
         // The Simplified -> Traditional OpenCC dictionary chunk is ~1.1 MB; make sure it is precached.
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: '/index.html',
