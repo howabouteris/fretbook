@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowUpDown, CheckSquare, Sparkles, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
+import { Archive, CheckSquare, LayoutGrid, List, SlidersHorizontal, Sparkles, Plus, Search, Settings, Square, Tag, Trash2, Wand2, X } from 'lucide-react';
 import { useFilters } from '../../context/FiltersContext';
 import { useAliasIndex, useAllSongs, usePlaylists, useSongs } from '../../hooks/useLibrary';
 import { filterSongs } from '../../utils/search';
 import { storage } from '../../services/storageAdapter';
 import { LANGUAGES, type Song } from '../../types/song';
-import { PRESET_PROGRESSIONS, normaliseProgression } from '../../utils/progressions';
+import { normaliseProgression } from '../../utils/progressions';
 import { PROGRESS_PARTS, levelLabel } from '../../utils/progress';
 import { MAX_ENTRY_POINTS, hasTooManyEntryPoints, suggestedEntryPoints } from '../../utils/entryPoints';
 import { getSongAssistant } from '../../services/aiSongAssistant';
 import { COST_PER_SONG_USD, TEMPO_COST_SHARE, fillPlan, startBulkFill, useBulkFill } from '../../services/bulkFill';
 import { useToast } from '../ui/Toast';
-import { Badge, Button, Chip, EmptyState, cx, inputClass } from '../ui/primitives';
+import { Badge, Button, EmptyState, cx, inputClass } from '../ui/primitives';
 import { SongRow } from './SongRow';
-import { PracticeCard } from './PracticeCard';
+import { Dashboard, greeting } from './Dashboard';
+import { SongCard } from './SongCard';
+import { FiltersDialog } from './FiltersDialog';
 import { cleanTitle } from '../../utils/titleList';
 import { SORT_OPTIONS, sortSongs, type SortMode } from '../../utils/sort';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
@@ -47,7 +49,9 @@ export function LibraryPage() {
     toast(`Tidied ${untidy.length} title${untidy.length === 1 ? '' : 's'}`);
   };
   const playlists = usePlaylists() ?? [];
-  const { filters, setFilters, toggleLanguage, reset, activeCount } = useFilters();
+  const { filters, setFilters, reset, activeCount } = useFilters();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [view, setView] = useLocalSetting<'tiles' | 'list'>('library.view', 'tiles');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkTag, setBulkTag] = useState('');
   const [selectMode, setSelectMode] = useState(false);
@@ -124,34 +128,44 @@ export function LibraryPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 pt-4 pb-28 lg:px-8 lg:pt-8 lg:pb-12">
-      <header className="mb-4 flex items-center gap-2 sm:gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">Library</h1>
-        <span className="text-sm whitespace-nowrap text-zinc-500">{songs ? `${results.length} of ${songs.length}` : ''}</span>
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              if (selectMode) setSelected(new Set());
-              setSelectMode((m) => !m);
-            }}
-            className="h-10 rounded-xl px-3 text-sm font-medium hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800"
-          >
-            {selectMode ? 'Done' : 'Select'}
-          </button>
-          <a href="#/settings" aria-label="Backup & settings" className="rounded-xl p-2 hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800">
+    <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-28 lg:px-8 lg:pt-8 lg:pb-12">
+      <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 lg:mb-7">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-zinc-500">{greeting(new Date())}</p>
+          <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight lg:text-[2.5rem] lg:leading-tight">Ready to play?</h1>
+        </div>
+        <div className="relative order-last w-full lg:order-none lg:w-[22rem]">
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-zinc-500" aria-hidden />
+          <input
+            ref={searchRef}
+            type="search"
+            inputMode="search"
+            aria-label="Search songs"
+            placeholder={songs?.length ? `Search ${songs.length} songs, lyrics, pinyin` : 'Search songs, lyrics, pinyin'}
+            value={filters.query}
+            onChange={(e) => setFilters({ query: e.target.value })}
+            className="well h-12 w-full rounded-full pr-10 pl-11 text-base text-zinc-900 placeholder:text-zinc-500 focus-visible:outline-offset-2 dark:text-zinc-100 dark:placeholder:text-zinc-400"
+          />
+          <kbd className="absolute top-1/2 right-4 hidden -translate-y-1/2 rounded border border-zinc-300 px-1.5 text-xs text-zinc-500 lg:block dark:border-zinc-700">/</kbd>
+        </div>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <a href="#/settings" aria-label="Backup & settings" className="rounded-full p-2.5 hover:bg-zinc-900/5 lg:hidden dark:hover:bg-white/10">
             <Settings className="size-5" />
           </a>
-          <a href="#/new" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white dark:bg-brand-300 dark:text-brand-950">
-            <Plus className="size-4" /> <span className="hidden sm:inline">New song</span>
+          <a
+            href="#/new"
+            aria-label="New song"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-4 text-[15px] font-bold whitespace-nowrap text-white shadow-[0_10px_20px_-10px_oklch(40%_0.14_288/0.7)] sm:px-5 dark:bg-brand-300 dark:text-brand-950 dark:shadow-none"
+          >
+            <Plus className="size-5" /> <span className="hidden sm:inline">New song</span>
           </a>
         </div>
       </header>
 
-      <PracticeCard />
+      {songs && songs.length > 0 && <Dashboard songs={songs} />}
 
       {crowded.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
           <span className="min-w-0 flex-1 basis-60">
             {crowded.length} song{crowded.length === 1 ? ' has' : 's have'} more than {MAX_ENTRY_POINTS} entry points. Trim them to each section's first line, or check them one by one (look for the amber “entry points” tag).
           </span>
@@ -161,7 +175,7 @@ export function LibraryPage() {
         </div>
       )}
       {untidy.length > 0 && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800/60">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-2.5 text-sm dark:bg-white/5">
           <span className="min-w-0 flex-1 basis-60">
             {untidy.length} song title{untidy.length === 1 ? ' has' : 's have'} brackets or quotes around {untidy.length === 1 ? 'it' : 'them'}, like {untidy[0]!.title}.
           </span>
@@ -171,108 +185,64 @@ export function LibraryPage() {
         </div>
       )}
 
-      <div className="relative mb-3">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-zinc-400" aria-hidden />
-        <input
-          ref={searchRef}
-          type="search"
-          inputMode="search"
-          aria-label="Search songs"
-          placeholder="Search title, artist, lyrics, pinyin, tags…"
-          value={filters.query}
-          onChange={(e) => setFilters({ query: e.target.value })}
-          className={cx(inputClass, 'h-12 rounded-2xl pl-11 text-base')}
-        />
-        <kbd className="absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-zinc-300 px-1.5 text-xs text-zinc-500 lg:block dark:border-zinc-700">/</kbd>
-      </div>
-
-      {/* Mobile / tablet filters (desktop uses the sidebar) */}
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden" role="group" aria-label="Filters">
-        {languagesInUse.map((l) => (
-          <Chip key={l} active={filters.languages.includes(l)} onClick={() => toggleLanguage(l)}>
-            {l}
-          </Chip>
-        ))}
-        <span className="mx-1 w-px shrink-0 bg-zinc-200 dark:bg-zinc-800" aria-hidden />
-        {PRESET_PROGRESSIONS.map((p) => (
-          <Chip
-            key={p.value}
-            active={normaliseProgression(filters.progression) === p.value}
-            onClick={() => setFilters({ progression: normaliseProgression(filters.progression) === p.value ? '' : p.value })}
-          >
-            {p.label}
-          </Chip>
-        ))}
-      </div>
-
-      {allTags.length > 0 && (
-        <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0" role="group" aria-label="Tags">
-          {allTags.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setFilters({ tag: filters.tag === t ? '' : t })}
-              className={cx(
-                'shrink-0 rounded-md px-2 py-0.5 text-xs',
-                filters.tag === t ? 'bg-brand-600 text-white dark:bg-brand-300 dark:text-brand-950' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
-              )}
-            >
-              #{t}
-            </button>
-          ))}
+      <div className="mt-2 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0">
+          <h2 className="text-xl font-extrabold whitespace-nowrap lg:text-[22px]">Your songs</h2>
+          <p className="text-[13px] text-zinc-500">
+            {songs ? (results.length === songs.length ? `${songs.length} song${songs.length === 1 ? '' : 's'}` : `${results.length} of ${songs.length}`) : ''} · {SORT_OPTIONS.find((o) => o.value === sort)?.label}
+          </p>
         </div>
-      )}
-
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-      <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 lg:max-w-xl" role="group" aria-label="Filter by progress">
-        {PROGRESS_PARTS.map((part) => (
-          <select
-            key={part.key}
-            aria-label={`Filter by ${part.label}`}
-            value={filters.progress[part.key]}
-            onChange={(e) =>
-              setFilters({
-                progress: { ...filters.progress, [part.key]: e.target.value },
-              })
-            }
-            className={cx(inputClass, 'h-9 truncate px-2 py-0 text-xs sm:text-sm', filters.progress[part.key] && 'border-zinc-900 dark:border-zinc-100')}
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (selectMode) setSelected(new Set());
+              setSelectMode((m) => !m);
+            }}
+            className="h-10 rounded-full px-3 text-sm font-semibold whitespace-nowrap hover:bg-zinc-900/5 lg:hidden dark:hover:bg-white/10"
           >
-            <option value="">{part.label}: any</option>
-            <option value="unset">{part.label}: not rated</option>
-            {part.levels.map((l) => (
-              <option key={l.value} value={l.value}>
-                {part.label}: {l.label}
-              </option>
+            {selectMode ? 'Done' : 'Select'}
+          </button>
+          <div className="press flex h-10 items-center rounded-full p-1" role="group" aria-label="View">
+            {(
+              [
+                ['tiles', LayoutGrid, 'Tiles'],
+                ['list', List, 'List'],
+              ] as const
+            ).map(([v, Icon, label]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                aria-label={`${label} view`}
+                title={`${label} view`}
+                onClick={() => setView(v)}
+                className={cx(
+                  'flex h-8 w-9 items-center justify-center rounded-full transition-colors',
+                  view === v ? 'bg-brand-600 text-white dark:bg-brand-300 dark:text-brand-950' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white',
+                )}
+              >
+                <Icon className="size-4" />
+              </button>
             ))}
-          </select>
-        ))}
+          </div>
+          <button type="button" onClick={() => setFiltersOpen(true)} className="press inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap">
+            <SlidersHorizontal className="size-4" aria-hidden />
+            Filters{activeCount > 0 && <span className="rounded-full bg-brand-600 px-1.5 text-xs leading-5 text-white tabular-nums dark:bg-brand-300 dark:text-brand-950">{activeCount}</span>}
+          </button>
+        </div>
       </div>
-        <select
-          aria-label="Filter by artist"
-          value={filters.artist && canonicalKey(filters.artist, aliases, true)}
-          onChange={(e) => setFilters({ artist: e.target.value })}
-          className={cx(inputClass, 'h-9 w-full py-0 text-xs sm:w-48 sm:text-sm', filters.artist && 'border-zinc-900 dark:border-zinc-100')}
-        >
-          <option value="">Artist: any ({artists.length})</option>
-          {filters.artist && !artists.some((a) => a.key === canonicalKey(filters.artist, aliases, true)) && <option value={filters.artist}>{artistName}</option>}
-          {artists.map((a) => (
-            <option key={a.key} value={a.key}>
-              {a.name}{a.aka.length ? ` · ${a.aka.join(' · ')}` : ''} ({a.count})
-            </option>
-          ))}
-        </select>
-        <label className="flex w-full items-center gap-2 text-sm text-zinc-500 sm:ml-auto sm:w-auto">
-          <ArrowUpDown className="size-4 shrink-0" aria-hidden />
-          <span className="sr-only">Sort songs</span>
-          <select aria-label="Sort songs" value={sort} onChange={(e) => setSort(e.target.value as SortMode)} className={cx(inputClass, 'h-9 py-0 text-xs text-zinc-900 sm:w-48 sm:text-sm dark:text-zinc-100')}>
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                Sort: {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <FiltersDialog
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        shown={results.length}
+        languages={languagesInUse}
+        tags={allTags}
+        artists={artists}
+        aliases={aliases}
+        sort={sort}
+        setSort={setSort}
+      />
 
       {activeCount > 0 && (
         <div className="mb-3 flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
@@ -432,21 +402,44 @@ export function LibraryPage() {
           )}
         </EmptyState>
       ) : (
-        <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
-          {results.map((s) => (
-            <li key={s.id} className="flex items-center gap-2">
-              <button
-                type="button"
-                aria-label={selected.has(s.id) ? `Deselect ${s.title}` : `Select ${s.title}`}
-                onClick={() => toggle(s.id)}
-                className={cx(selectMode ? 'block' : 'hidden', 'p-2 text-zinc-400 hover:text-zinc-900 lg:block dark:hover:text-zinc-100')}
-              >
-                {selected.has(s.id) ? <CheckSquare className="size-5 text-zinc-900 dark:text-zinc-100" /> : <Square className="size-5" />}
-              </button>
-              <SongRow song={s} highlightProgression={filters.progression} />
-            </li>
-          ))}
-        </ul>
+        view === 'tiles' ? (
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 min-[1360px]:grid-cols-3">
+            {results.map((s) => (
+              <li key={s.id} className="group relative flex">
+                <SongCard song={s} highlightProgression={filters.progression} />
+                <button
+                  type="button"
+                  aria-label={selected.has(s.id) ? `Deselect ${s.title}` : `Select ${s.title}`}
+                  aria-pressed={selected.has(s.id)}
+                  onClick={() => toggle(s.id)}
+                  className={cx(
+                    'absolute top-1.5 left-1.5 rounded-lg bg-white/85 p-1 text-zinc-600 shadow-sm transition-opacity hover:text-zinc-900 dark:bg-zinc-900/80 dark:text-zinc-300 dark:hover:text-white',
+                    selectMode || selected.size > 0 ? 'opacity-100' : 'hidden lg:block lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100',
+                  )}
+                >
+                  {selected.has(s.id) ? <CheckSquare className="size-5 text-brand-700 dark:text-brand-300" /> : <Square className="size-5" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ul className="emboss flex flex-col divide-y divide-zinc-200 rounded-[1.75rem] px-2 sm:px-3 dark:divide-white/8">
+            {results.map((s) => (
+              <li key={s.id} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={selected.has(s.id) ? `Deselect ${s.title}` : `Select ${s.title}`}
+                  aria-pressed={selected.has(s.id)}
+                  onClick={() => toggle(s.id)}
+                  className={cx(selectMode ? 'block' : 'hidden', 'p-2 text-zinc-400 hover:text-zinc-900 lg:block dark:hover:text-zinc-100')}
+                >
+                  {selected.has(s.id) ? <CheckSquare className="size-5 text-brand-700 dark:text-brand-300" /> : <Square className="size-5" />}
+                </button>
+                <SongRow song={s} highlightProgression={filters.progression} />
+              </li>
+            ))}
+          </ul>
+        )
       )}
       {archivedSongs > 0 && (
         <p className="mt-6 text-center text-sm text-zinc-500">

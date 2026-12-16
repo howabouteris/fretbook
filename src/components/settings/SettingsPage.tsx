@@ -179,7 +179,7 @@ export function SettingsPage() {
           <input type="checkbox" className="mt-0.5" checked={practiceCal} onChange={(e) => setPracticeCal(e.target.checked)} />
           <span>
             Show practice calendar
-            <span className="block text-zinc-500">On the library page: the days you played (a minute or more with a song open) and your streak.</span>
+            <span className="block text-zinc-500">The grid of days you played (a minute or more with a song open), in the streak card on the library page.</span>
           </span>
         </label>
       </section>

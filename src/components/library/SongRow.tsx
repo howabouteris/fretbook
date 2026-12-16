@@ -5,13 +5,16 @@ import { shapeKey } from '../../utils/chords';
 import { MAX_ENTRY_POINTS, hasTooManyEntryPoints } from '../../utils/entryPoints';
 import { Badge, cx } from '../ui/primitives';
 import { ProgressIcons } from '../ui/ProgressIcons';
+import { SongCover } from './SongCover';
 
 export function SongRow({ song, highlightProgression, playlistId, className }: { song: Song; highlightProgression?: string; playlistId?: string; className?: string }) {
   const hp = highlightProgression ? normaliseProgression(highlightProgression) : '';
   const link = `#/song/${encodeURIComponent(song.id)}${playlistId ? `?playlist=${encodeURIComponent(playlistId)}` : ''}`;
   return (
     <div className={cx('flex min-w-0 flex-1 items-center gap-3 py-3', className)}>
-      <a href={link} className="min-w-0 flex-1 rounded-lg">
+      <a href={link} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg">
+        <SongCover song={song} className="size-11 rounded-xl" />
+        <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="truncate text-base font-semibold">{song.title}</span>
           <span className="truncate text-sm text-zinc-500">{song.artist}</span>
@@ -41,6 +44,7 @@ export function SongRow({ song, highlightProgression, playlistId, className }: {
               {p}
             </span>
           ))}
+        </div>
         </div>
       </a>
       <a href={`#/edit/${encodeURIComponent(song.id)}`} aria-label={`Edit ${song.title}`} className="hidden rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 sm:block dark:hover:bg-zinc-800 dark:hover:text-zinc-100">
