@@ -269,7 +269,48 @@ html:not(.dark) .night-only {
   animation: twinkle 3.2s ease-in-out infinite;
   will-change: opacity;
 }
+/* A meteor: a bright head with a tail that fades out along an eased curve, not a straight ramp. */
+.meteor {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: block;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    oklch(92% 0.04 288 / 0) 0%,
+    oklch(92% 0.04 288 / 0.04) 30%,
+    oklch(92% 0.04 288 / 0.14) 55%,
+    oklch(94% 0.04 288 / 0.35) 75%,
+    oklch(97% 0.03 288 / 0.7) 90%,
+    oklch(99% 0.01 288 / 1) 100%
+  );
+  opacity: 0;
+  animation: meteor ease-in forwards;
+  will-change: transform, opacity;
+}
+.meteor::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -1.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px 2px oklch(91% 0.12 98 / 0.55), 0 0 14px 4px oklch(85% 0.08 288 / 0.35);
+}
+@keyframes meteor {
+  0% { transform: translateX(0); opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateX(var(--meteor-travel)); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
+  .meteor {
+    display: none;
+  }
   .twinkle {
     animation: none;
   }

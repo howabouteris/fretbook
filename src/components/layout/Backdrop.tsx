@@ -5,6 +5,8 @@
  * animate their opacity without repainting the whole sky; none move with reduced motion.
  */
 
+import { useEffect, useState, type CSSProperties } from 'react';
+
 interface Star {
   x: number;
   y: number;
@@ -27,6 +29,88 @@ function makeStars(count: number, seed: number): Star[] {
 // Laid out on a 1600 × 1000 sky that is scaled evenly to cover the screen, so stars stay round.
 const STARS = makeStars(260, 7);
 const TWINKLES = makeStars(14, 23).map((t, i) => ({ ...t, delay: (i * 0.73) % 3.2 }));
+
+interface Meteor {
+  id: number;
+  top: number; // % of the sky
+  left: number; // %
+  angle: number; // degrees; 90 is straight down
+  length: number; // px of tail
+  travel: number; // px flown
+  duration: number; // ms
+}
+
+const METEOR_GAP_MS: [number, number] = [6000, 16000];
+
+function meteorsAllowed() {
+  return (
+    document.documentElement.classList.contains('dark') &&
+    !document.hidden &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/**
+ * Now and then a meteor streaks across the night sky: one every 6 to 16 seconds at a random spot,
+ * sometimes followed by a second. Nothing falls in light mode, with reduced motion, or in a
+ * background tab. Each streak only animates transform and opacity, so it stays smooth.
+ */
+function Meteors() {
+  const [meteors, setMeteors] = useState<Meteor[]>([]);
+
+  useEffect(() => {
+    let id = 0;
+    let timer: number;
+    const spawn = () => {
+      const m: Meteor = {
+        id: ++id,
+        top: Math.random() * 35 - 5,
+        left: 25 + Math.random() * 80,
+        angle: 125 + Math.random() * 30,
+        length: 90 + Math.random() * 110,
+        travel: 280 + Math.random() * 320,
+        duration: 700 + Math.random() * 600,
+      };
+      setMeteors((list) => [...list, m]);
+      window.setTimeout(() => setMeteors((list) => list.filter((x) => x.id !== m.id)), m.duration + 100);
+    };
+    const schedule = () => {
+      const [min, max] = METEOR_GAP_MS;
+      timer = window.setTimeout(() => {
+        if (meteorsAllowed()) {
+          spawn();
+          if (Math.random() < 0.25) window.setTimeout(spawn, 300 + Math.random() * 900);
+        }
+        schedule();
+      }, min + Math.random() * (max - min));
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <>
+      {meteors.map((m) => (
+        <span
+          key={m.id}
+          className="night-only absolute"
+          style={{ top: `${m.top}%`, left: `${m.left}%`, transform: `rotate(${m.angle}deg)`, transformOrigin: '0 0' }}
+        >
+          <span
+            className="meteor"
+            style={
+              {
+                width: m.length,
+                '--meteor-travel': `${m.travel}px`,
+                animationDuration: `${m.duration}ms`,
+              } as CSSProperties
+            }
+          />
+        </span>
+      ))}
+    </>
+  );
+}
 
 export function Backdrop() {
   return (
@@ -62,7 +146,7 @@ export function Backdrop() {
           style={{ left: `${t.x}%`, top: `${t.y * 0.7}%`, width: t.r * 2 + 1, height: t.r * 2 + 1, animationDelay: `${t.delay}s` }}
         />
       ))}
-      <svg className="night-only absolute top-1 left-1/2 size-20 -translate-x-1/2 lg:top-10 lg:right-12 lg:left-auto lg:size-36 lg:translate-x-0" viewBox="0 0 120 120">
+      <svg className="night-only absolute top-1 left-1/2 size-20 -translate-x-1/2 lg:size-24" viewBox="0 0 120 120">
         <defs>
           <radialGradient id="moon-glow">
             <stop offset="0" stopColor="var(--color-moon)" stopOpacity="0.4" />
@@ -77,6 +161,7 @@ export function Backdrop() {
         <circle cx="60" cy="60" r="58" fill="url(#moon-glow)" />
         <circle cx="60" cy="60" r="24" fill="var(--color-moon)" mask="url(#moon-crescent)" />
       </svg>
+      <Meteors />
       {/* Clouds repeat sideways at their own size, so they look the same on a phone and a wide screen. */}
       <svg className="night-only absolute inset-x-0 bottom-0 h-[140px] w-full">
         <defs>
