@@ -14,7 +14,7 @@ export function BottomNav({ route }: { route: Route }) {
   return (
     <nav
       aria-label="Main"
-      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95"
+      className="glass fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 rounded-full shadow-lg lg:hidden"
     >
       <ul className="mx-auto grid max-w-lg grid-cols-4">
         {items.map(({ label, icon: Icon, href, active }) => (
@@ -23,7 +23,7 @@ export function BottomNav({ route }: { route: Route }) {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={cx(
-                'flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium',
+                'flex h-16 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-medium',
                 active ? 'font-semibold text-brand-700 dark:text-brand-300' : 'text-zinc-500 dark:text-zinc-400',
               )}
             >

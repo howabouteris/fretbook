@@ -120,7 +120,7 @@ export function PerformanceBar(p: Props) {
   );
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-2 lg:bottom-4 lg:left-72">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-2 lg:bottom-4 lg:left-72">
       <div className="pointer-events-auto flex max-w-full flex-col gap-2 rounded-2xl border p-1 sm:p-2 border-zinc-200 bg-white/95 shadow-lg backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95">
         {expanded && (
           <div className="flex flex-wrap items-center justify-center gap-2 lg:hidden">

@@ -52,7 +52,7 @@ export const LyricsView = memo(function LyricsView(props: LyricsViewProps) {
   const chord = (c: string) => (shapeShift ? transposeChord(c, shapeShift, shapeKey) : c);
 
   return (
-    <div className={COLUMN_CLASS[columns]} style={{ fontSize }} {...{ [AUTOSCROLL_TARGET]: '' }}>
+    <div className={cx('lyrics-sheet', COLUMN_CLASS[columns])} style={{ fontSize }} {...{ [AUTOSCROLL_TARGET]: '' }}>
       {song.sections.map((section, si) => (
         <section key={section.id} id={`sec-${section.id}`} aria-labelledby={`lbl-${section.id}`} className={cx('scroll-mt-24', columns !== '1' && 'break-inside-avoid lg:mb-8')}>
           <h2 id={`lbl-${section.id}`} className="mb-2 text-[0.6em] font-semibold tracking-widest text-zinc-500 uppercase">

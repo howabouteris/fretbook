@@ -23,7 +23,7 @@ export function BulkFillStatus() {
   const count = (o: FillOutcome) => s.results.filter((r) => r.outcome === o).length;
   const ok = count('filled') + count('romanised') + count('tempo');
   // Bottom-left: above the phone tab bar and performance bar; inside the sidebar column on desktop.
-  const corner = 'fixed left-2 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 lg:left-4 lg:bottom-4';
+  const corner = 'fixed left-2 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-40 lg:left-4 lg:bottom-4';
 
   const pill = (
     <button

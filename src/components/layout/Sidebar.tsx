@@ -46,7 +46,7 @@ export function Sidebar({ route }: { route: Route }) {
   };
 
   return (
-    <aside className="sticky top-0 hidden h-svh w-72 shrink-0 flex-col overflow-y-auto border-r border-zinc-200 bg-zinc-50 px-4 py-5 lg:flex dark:border-zinc-800 dark:bg-zinc-900/40">
+    <aside className="sticky top-0 hidden h-svh w-72 shrink-0 flex-col overflow-y-auto glass border-y-0 border-l-0 border-r px-4 py-5 lg:flex">
       <a href="#/" className="mb-6 flex items-center gap-2 px-2 text-lg font-semibold tracking-tight">
         <img src="/favicon.svg" alt="" className="size-7" /> Fretbook
       </a>

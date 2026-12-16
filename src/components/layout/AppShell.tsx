@@ -2,6 +2,7 @@ import { ArtistPage } from '../library/ArtistPage';
 import { useEffect } from 'react';
 import { useRoute } from '../../hooks/useRoute';
 import { useTheme } from '../../hooks/useTheme';
+import { Backdrop } from './Backdrop';
 import { BottomNav } from './BottomNav';
 import { Sidebar } from './Sidebar';
 import { LibraryPage } from '../library/LibraryPage';
@@ -70,6 +71,7 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-svh">
+      <Backdrop />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-2">
         Skip to content
       </a>
