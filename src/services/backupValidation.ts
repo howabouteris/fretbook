@@ -13,6 +13,7 @@ import {
   type LyricLine,
   type Medley,
   type ArtistAlias,
+  type PracticeDay,
   type Playlist,
   type Song,
   type SongPrefs,
@@ -147,6 +148,12 @@ function artistAlias(v: unknown): ArtistAlias | null {
   return names.length >= 2 ? { id: v.id, names, updatedAt: num(v.updatedAt, Date.now()) } : null;
 }
 
+function practiceDay(v: unknown): PracticeDay | null {
+  if (!isObj(v) || typeof v.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return null;
+  const songIds = Array.isArray(v.songIds) ? v.songIds.filter((x): x is string => typeof x === 'string') : [];
+  return { date: v.date, seconds: Math.max(0, Math.min(86_400, num(v.seconds))), songIds, updatedAt: num(v.updatedAt, Date.now()) };
+}
+
 function prefs(v: unknown): SongPrefs | null {
   if (!isObj(v) || typeof v.songId !== 'string') return null;
   return { songId: v.songId, transpose: num(v.transpose), capo: num(v.capo), updatedAt: num(v.updatedAt) };
@@ -177,6 +184,7 @@ export function validateBackup(data: unknown): { backup: LibraryBackup; warnings
       prefs: pick(data.prefs, prefs, 'preference record(s)').filter((p) => songIds.has(p.songId)),
       medleys: pick(data.medleys, medley, 'medley(s)'),
       artistAliases: pick(data.artistAliases, artistAlias, 'artist alias(es)'),
+      practice: pick(data.practice, practiceDay, 'practice day(s)'),
     },
     warnings,
   };

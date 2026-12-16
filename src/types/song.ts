@@ -187,6 +187,14 @@ export interface EntryIndexRow extends EntryPoint {
   language: Language;
 }
 
+/** Time spent with songs open on one local calendar day ("YYYY-MM-DD"). */
+export interface PracticeDay {
+  date: string;
+  seconds: number;
+  songIds: string[];
+  updatedAt: number;
+}
+
 /** Spellings of one artist, e.g. ["林俊杰", "JJ Lin"]. The first is the name shown. */
 export interface ArtistAlias {
   id: string;
@@ -204,6 +212,7 @@ export interface LibraryBackup {
   /** Added later; older backups have none. */
   medleys?: Medley[];
   artistAliases?: ArtistAlias[];
+  practice?: PracticeDay[];
 }
 
 export type ImportMode = 'merge' | 'overwrite';

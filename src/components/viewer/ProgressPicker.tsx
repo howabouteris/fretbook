@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { storage } from '../../services/storageAdapter';
+import { floatNotes, strumKey } from '../../services/celebrate';
 import type { Song } from '../../types/song';
 import { PROGRESS_PARTS } from '../../utils/progress';
 import { ProgressIcons, levelTone } from '../ui/ProgressIcons';
@@ -34,7 +35,14 @@ export function ProgressPicker({ song }: { song: Song }) {
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    onClick={() => void storage.setSongsProgress([song.id], { [part.key]: on ? undefined : l.value })}
+                    onClick={(e) => {
+                      void storage.setSongsProgress([song.id], { [part.key]: on ? undefined : l.value });
+                      // Celebrate "Got it" on guitar or vocals, and "Know it well".
+                      if (!on && (l.value === 'yes' || l.value === 'well')) {
+                        floatNotes(e.currentTarget);
+                        void strumKey(song.originalKey);
+                      }
+                    }}
                     className={cx(
                       'h-8 rounded-full border px-3 text-sm',
                       on ? 'border-current font-medium ' + levelTone(l.value) : 'border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300',

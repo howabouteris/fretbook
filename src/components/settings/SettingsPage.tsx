@@ -11,6 +11,8 @@ import { AI_PASSCODE_SETTING, configureAssistant, testAiConnection } from '../..
 import { useToast } from '../ui/Toast';
 import { AUTO_ROMANISE_SETTING } from '../../services/bulkFill';
 import { CHORD_DIAGRAMS_SETTING } from '../viewer/ChordDiagram';
+import { SOUNDS_SETTING, strumKey } from '../../services/celebrate';
+import { PRACTICE_CALENDAR_SETTING } from '../library/PracticeCard';
 import { APP_VERSION, BUILD_TIME, getLatestVersion } from '../../services/appUpdate';
 
 function backupFile(json: string) {
@@ -24,6 +26,8 @@ export function SettingsPage() {
   const playlists = useAllPlaylists();
   const toast = useToast();
   const [chordDiagrams, setChordDiagrams] = useLocalSetting<boolean>(CHORD_DIAGRAMS_SETTING, true);
+  const [sounds, setSounds] = useLocalSetting<boolean>(SOUNDS_SETTING, true);
+  const [practiceCal, setPracticeCal] = useLocalSetting<boolean>(PRACTICE_CALENDAR_SETTING, true);
   const fileRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<ImportMode>('merge');
   const [report, setReport] = useState<ImportReport | null>(null);
@@ -154,6 +158,28 @@ export function SettingsPage() {
           <span>
             Show chord diagrams
             <span className="block text-zinc-500">Hover over a chord (or tap it on a phone) to see the fingering. Turn off if it gets in the way while you play. Shapes from the open-source chords-db by tombatossals (MIT licence).</span>
+          </span>
+        </label>
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={sounds}
+            onChange={(e) => {
+              setSounds(e.target.checked);
+              if (e.target.checked) void strumKey('G');
+            }}
+          />
+          <span>
+            Sound effects
+            <span className="block text-zinc-500">A quick strum when you mark a song “Got it” or “Know it well”.</span>
+          </span>
+        </label>
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5" checked={practiceCal} onChange={(e) => setPracticeCal(e.target.checked)} />
+          <span>
+            Show practice calendar
+            <span className="block text-zinc-500">On the library page: the days you played (a minute or more with a song open) and your streak.</span>
           </span>
         </label>
       </section>

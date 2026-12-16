@@ -13,6 +13,7 @@ import { COST_PER_SONG_USD, fillPlan, startBulkFill, useBulkFill } from '../../s
 import { useToast } from '../ui/Toast';
 import { Badge, Button, Chip, EmptyState, cx, inputClass } from '../ui/primitives';
 import { SongRow } from './SongRow';
+import { PracticeCard } from './PracticeCard';
 import { cleanTitle } from '../../utils/titleList';
 import { SORT_OPTIONS, sortSongs, type SortMode } from '../../utils/sort';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
@@ -119,10 +120,10 @@ export function LibraryPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-4 pb-28 lg:px-8 lg:pt-8 lg:pb-12">
-      <header className="mb-4 flex items-center gap-3">
+      <header className="mb-4 flex items-center gap-2 sm:gap-3">
         <h1 className="text-2xl font-semibold tracking-tight lg:text-3xl">Library</h1>
-        <span className="text-sm text-zinc-500">{songs ? `${results.length} of ${songs.length}` : ''}</span>
-        <div className="ml-auto flex items-center gap-2">
+        <span className="text-sm whitespace-nowrap text-zinc-500">{songs ? `${results.length} of ${songs.length}` : ''}</span>
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={() => {
@@ -142,9 +143,11 @@ export function LibraryPage() {
         </div>
       </header>
 
+      <PracticeCard />
+
       {crowded.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-          <span className="flex-1">
+          <span className="min-w-0 flex-1 basis-60">
             {crowded.length} song{crowded.length === 1 ? ' has' : 's have'} more than {MAX_ENTRY_POINTS} entry points. Trim them to each section's first line, or check them one by one (look for the amber “entry points” tag).
           </span>
           <Button size="sm" onClick={() => void trimEntries()}>
@@ -154,7 +157,7 @@ export function LibraryPage() {
       )}
       {untidy.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-800/60">
-          <span className="flex-1">
+          <span className="min-w-0 flex-1 basis-60">
             {untidy.length} song title{untidy.length === 1 ? ' has' : 's have'} brackets or quotes around {untidy.length === 1 ? 'it' : 'them'}, like {untidy[0]!.title}.
           </span>
           <Button size="sm" onClick={() => void tidyTitles()}>

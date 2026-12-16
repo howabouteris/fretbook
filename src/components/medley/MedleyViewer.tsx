@@ -5,6 +5,7 @@ import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { useConverter } from '../../hooks/useConverters';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAutoScroll } from '../../hooks/useAutoScroll';
+import { usePracticeTimer } from '../../hooks/usePracticeTimer';
 import { storage } from '../../services/storageAdapter';
 import { getConverter, type ScriptMode } from '../../utils/chinese';
 import { buildMedleySong, medleyShapeKey, resolveParts, shiftKey } from '../../utils/medley';
@@ -32,6 +33,7 @@ export function MedleyViewer({ id }: { id: string }) {
   const songsById = useMemo(() => new Map((songs ?? []).map((s) => [s.id, s])), [songs]);
   const song = useMemo(() => (medley ? buildMedleySong(medley, songsById) : null), [medley, songsById]);
   const resolved = useMemo(() => (medley ? resolveParts(medley, songsById) : []), [medley, songsById]);
+  usePracticeTimer(useMemo(() => [...new Set(resolved.flatMap((r) => (r.song ? [r.song.id] : [])))], [resolved]));
 
   const onReveal = useCallback(
     (key: string) =>

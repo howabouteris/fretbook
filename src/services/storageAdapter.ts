@@ -18,6 +18,7 @@ import type {
   LibraryBackup,
   Medley,
   ArtistAlias,
+  PracticeDay,
   Playlist,
   Song,
   SongPrefs,
@@ -53,6 +54,8 @@ export interface StorageAdapter {
   deleteMedley(id: string): Promise<void>;
   listArtistAliases(): Promise<ArtistAlias[]>;
   saveArtistAliases(put: ArtistAlias[], remove: string[]): Promise<void>;
+  listPractice(): Promise<PracticeDay[]>;
+  addPractice(date: string, seconds: number, songIds: string[]): Promise<void>;
 
   getPrefs(songId: string): Promise<SongPrefs | undefined>;
   savePrefs(prefs: Omit<SongPrefs, 'updatedAt'>): Promise<void>;
@@ -217,6 +220,21 @@ export class DexieStorageAdapter implements StorageAdapter {
   async deleteMedley(id: string) {
     await db.medleys.delete(id);
   }
+  listPractice() {
+    return db.practice.toArray();
+  }
+  async addPractice(date: string, seconds: number, songIds: string[]) {
+    if (seconds <= 0) return;
+    await db.transaction('rw', db.practice, async () => {
+      const day = await db.practice.get(date);
+      await db.practice.put({
+        date,
+        seconds: Math.min(86_400, (day?.seconds ?? 0) + seconds),
+        songIds: [...new Set([...(day?.songIds ?? []), ...songIds])],
+        updatedAt: Date.now(),
+      });
+    });
+  }
   listArtistAliases() {
     return db.artistAliases.toArray();
   }
@@ -248,16 +266,17 @@ export class DexieStorageAdapter implements StorageAdapter {
 
   async exportLibrary(): Promise<LibraryBackup> {
     const [songs, playlists, prefs, medleys, artistAliases] = await Promise.all([db.songs.toArray(), db.playlists.toArray(), db.prefs.toArray(), db.medleys.toArray(), db.artistAliases.toArray()]);
-    return { format: 'fretbook-backup', version: 1, exportedAt: new Date().toISOString(), songs, playlists, prefs, medleys, artistAliases };
+    const practice = await db.practice.toArray();
+    return { format: 'fretbook-backup', version: 1, exportedAt: new Date().toISOString(), songs, playlists, prefs, medleys, artistAliases, practice };
   }
 
   async importLibrary(data: unknown, mode: ImportMode): Promise<ImportReport> {
     const { backup, warnings } = validateBackup(data);
     const report: ImportReport = { mode, songsAdded: 0, songsUpdated: 0, songsSkipped: 0, playlistsAdded: 0, playlistsUpdated: 0, warnings };
 
-    await db.transaction('rw', [db.songs, db.playlists, db.prefs, db.entryIndex, db.medleys, db.artistAliases], async () => {
+    await db.transaction('rw', [db.songs, db.playlists, db.prefs, db.entryIndex, db.medleys, db.artistAliases, db.practice], async () => {
       if (mode === 'overwrite') {
-        await Promise.all([db.songs.clear(), db.playlists.clear(), db.prefs.clear(), db.entryIndex.clear(), db.medleys.clear(), db.artistAliases.clear()]);
+        await Promise.all([db.songs.clear(), db.playlists.clear(), db.prefs.clear(), db.entryIndex.clear(), db.medleys.clear(), db.artistAliases.clear(), db.practice.clear()]);
       }
       for (const song of backup.songs) {
         const existing = mode === 'merge' ? await db.songs.get(song.id) : undefined;
@@ -289,6 +308,15 @@ export class DexieStorageAdapter implements StorageAdapter {
         const merged = mergeAliasGroups(await db.artistAliases.toArray(), backup.artistAliases);
         await db.artistAliases.clear();
         await db.artistAliases.bulkPut(merged);
+      }
+      for (const day of backup.practice ?? []) {
+        // The same day practised on two devices: keep the longer time, and every song from both.
+        const have = await db.practice.get(day.date);
+        await db.practice.put(
+          have
+            ? { date: day.date, seconds: Math.max(have.seconds, day.seconds), songIds: [...new Set([...have.songIds, ...day.songIds])], updatedAt: Math.max(have.updatedAt, day.updatedAt) }
+            : day,
+        );
       }
       for (const pr of backup.prefs) {
         const existing = mode === 'merge' ? await db.prefs.get(pr.songId) : undefined;

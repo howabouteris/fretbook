@@ -23,3 +23,4 @@ export function useAliasIndex() {
   const groups = useArtistAliases();
   return useMemo(() => buildAliasIndex(groups), [groups]);
 }
+export const usePractice = () => useLiveQuery(() => storage.listPractice(), []);

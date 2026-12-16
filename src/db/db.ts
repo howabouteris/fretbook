@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { ArtistAlias, EntryIndexRow, Medley, Playlist, Song, SongPrefs } from '../types/song';
+import type { ArtistAlias, PracticeDay, EntryIndexRow, Medley, Playlist, Song, SongPrefs } from '../types/song';
 
 export interface MetaRow {
   key: string;
@@ -15,6 +15,7 @@ export class FretbookDB extends Dexie {
   meta!: EntityTable<MetaRow, 'key'>;
   medleys!: EntityTable<Medley, 'id'>;
   artistAliases!: EntityTable<ArtistAlias, 'id'>;
+  practice!: EntityTable<PracticeDay, 'date'>;
 
   constructor() {
     super('fretbook');
@@ -27,6 +28,7 @@ export class FretbookDB extends Dexie {
     });
     this.version(2).stores({ medleys: 'id, name, updatedAt' });
     this.version(3).stores({ artistAliases: 'id, updatedAt' });
+    this.version(4).stores({ practice: 'date' });
   }
 }
 

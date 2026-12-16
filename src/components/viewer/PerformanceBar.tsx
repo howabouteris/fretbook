@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { ChevronDown, ChevronUp, Minus, Pause, Play, Plus, RotateCcw, Type } from 'lucide-react';
 import type { ScriptMode } from '../../utils/chinese';
 import type { ColumnMode, RomanMode } from './LyricsView';
@@ -18,6 +18,8 @@ interface Props {
   romanMode: RomanMode;
   setRomanMode: (m: RomanMode) => void;
   scrolling: boolean;
+  /** Song tempo. While scrolling, the play button pulses on the beat. */
+  bpm?: number;
   setScrolling: (b: boolean) => void;
   speed: number;
   setSpeed: (n: number) => void;
@@ -76,6 +78,8 @@ export const ROMAN_OPTIONS: Array<{ value: RomanMode; label: string; title: stri
 
 export function PerformanceBar(p: Props) {
   const [expanded, setExpanded] = useState(false);
+  // One pulse per beat; tempos outside 40–240 are probably typos, so no pulse rather than a frantic one.
+  const beatMs = p.bpm && p.bpm >= 40 && p.bpm <= 240 ? Math.round(60_000 / p.bpm) : 0;
   const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
 
   const secondary = (
@@ -141,7 +145,11 @@ export function PerformanceBar(p: Props) {
             onClick={() => p.setScrolling(!p.scrolling)}
             aria-pressed={p.scrolling}
             aria-label={p.scrolling ? 'Pause auto-scroll' : 'Start auto-scroll'}
-            className="grid size-9 shrink-0 place-items-center rounded-xl bg-zinc-900 text-white sm:size-10 dark:bg-zinc-100 dark:text-zinc-900"
+            className={cx(
+              'grid size-9 shrink-0 place-items-center rounded-xl bg-zinc-900 text-white sm:size-10 dark:bg-zinc-100 dark:text-zinc-900',
+              p.scrolling && beatMs > 0 && 'beat-pulse',
+            )}
+            style={p.scrolling && beatMs > 0 ? ({ '--beat': `${beatMs}ms` } as CSSProperties) : undefined}
           >
             {p.scrolling ? <Pause className="size-5" /> : <Play className="size-5" />}
           </button>

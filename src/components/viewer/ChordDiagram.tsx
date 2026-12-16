@@ -124,6 +124,18 @@ export function ChordName({ name, className, children }: { name: string; classNa
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const viaHover = useRef(false);
+  // Count name changes (transpose, capo) so the label can hop each time, but not on first show.
+  const [hops, setHops] = useState(0);
+  const firstName = useRef(name);
+  useEffect(() => {
+    if (name !== firstName.current) setHops((n) => n + 1);
+    firstName.current = name;
+  }, [name]);
+  const label = (
+    <span key={hops} className={hops ? 'chord-bump' : undefined}>
+      {children ?? name}
+    </span>
+  );
 
   const later = (fn: () => void, ms: number) => {
     window.clearTimeout(timer.current);
@@ -162,7 +174,7 @@ export function ChordName({ name, className, children }: { name: string; classNa
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  if (!enabled) return <span className={className}>{children ?? name}</span>;
+  if (!enabled) return <span className={className}>{label}</span>;
 
   const hoverIn = (e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -202,7 +214,7 @@ export function ChordName({ name, className, children }: { name: string; classNa
           }
         }}
       >
-        {children ?? name}
+        {label}
       </span>
       {open &&
         createPortal(

@@ -6,6 +6,7 @@ import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { useConverter } from '../../hooks/useConverters';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useAutoScroll } from '../../hooks/useAutoScroll';
+import { usePracticeTimer } from '../../hooks/usePracticeTimer';
 import { navigate } from '../../hooks/useRoute';
 import { storage } from '../../services/storageAdapter';
 import { AI_CHECK_TAG, isQueued, markChecked, startBulkFill, useBulkFill } from '../../services/bulkFill';
@@ -47,6 +48,7 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
   useConverter(scriptMode);
   useWakeLock(Boolean(song));
   useAutoScroll(scrolling, speed, () => setScrolling(false));
+  usePracticeTimer(useMemo(() => (song ? [song.id] : []), [song?.id]));
 
   useEffect(() => setLastSong(id), [id, setLastSong]);
 
@@ -316,6 +318,7 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
       {song.notes && <p className="mt-10 border-t border-zinc-200 pt-4 text-sm text-zinc-500 dark:border-zinc-800">{song.notes}</p>}
 
       <PerformanceBar
+        bpm={song.bpm}
         transpose={transpose}
         setTranspose={(n) => updatePerf({ transpose: Math.max(-11, Math.min(11, n)) })}
         capo={capo}
