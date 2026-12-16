@@ -63,12 +63,12 @@ function CountTile({ songs }: { songs: Song[] }) {
   const [n, label] = well ? [well, `song${well === 1 ? '' : 's'} you can play well`] : learning ? [learning, `song${learning === 1 ? '' : 's'} you're learning`] : [songs.length, `song${songs.length === 1 ? '' : 's'} in your library`];
   const pct = (x: number) => `${(x / Math.max(1, songs.length)) * 100}%`;
   return (
-    <div className="emboss flex min-w-0 flex-col justify-center gap-3 rounded-[1.75rem] p-4 sm:p-5">
-      <div className="flex items-center gap-2.5">
-        <Star className="size-7 shrink-0 fill-amber-400 text-amber-500 dark:fill-moon dark:text-moon" aria-hidden />
-        <span className="text-3xl font-extrabold tabular-nums sm:text-4xl">{n}</span>
-      </div>
-      <p className="-mt-1 text-sm font-semibold text-zinc-500">{label}</p>
+    <div className="emboss flex min-w-0 flex-col justify-between gap-3 rounded-[1.75rem] p-4 sm:p-5">
+      <Star className="size-7 shrink-0 fill-amber-400 text-amber-500 dark:fill-moon dark:text-moon" aria-hidden />
+      <p>
+        <span className="block text-6xl leading-none font-extrabold tracking-tight tabular-nums lg:text-7xl">{n}</span>
+        <span className="mt-1.5 block text-sm font-semibold text-zinc-500">{label}</span>
+      </p>
       {/* Guitar progress across the whole library, one hue: deeper = further along. */}
       <div className="flex h-2 overflow-hidden rounded-full bg-zinc-200/80 dark:bg-white/10" role="img" aria-label={`Guitar: ${well} got it, ${learning} learning, ${rest} not yet`}>
         <span className="bg-brand-600 dark:bg-brand-300" style={{ width: pct(well) }} />
