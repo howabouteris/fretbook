@@ -69,10 +69,10 @@ function CountTile({ songs }: { songs: Song[] }) {
         <span className="block text-5xl leading-none font-extrabold tracking-tight tabular-nums lg:text-6xl">{n}</span>
         <span className="mt-1.5 block text-sm font-semibold text-zinc-500">{label}</span>
       </p>
-      {/* Guitar progress across the whole library, one hue: deeper = further along. */}
+      {/* Guitar progress across the whole library, in the same colours as the progress picker. */}
       <div className="flex h-2 overflow-hidden rounded-full bg-zinc-200/80 dark:bg-white/10" role="img" aria-label={`Guitar: ${well} got it, ${learning} learning, ${rest} not yet`}>
-        <span className="bg-brand-600 dark:bg-brand-300" style={{ width: pct(well) }} />
-        <span className="bg-brand-300 dark:bg-brand-600" style={{ width: pct(learning) }} />
+        <span className="bg-[oklch(52%_0.11_80)] dark:bg-moon" style={{ width: pct(well) }} />
+        <span className="bg-[oklch(50%_0.15_265)] dark:bg-[oklch(78%_0.11_265)]" style={{ width: pct(learning) }} />
       </div>
       <p className="flex flex-wrap gap-x-2.5 text-xs leading-snug text-zinc-500">
         <span className="whitespace-nowrap">{well} got it</span>

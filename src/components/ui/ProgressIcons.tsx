@@ -6,13 +6,13 @@ import { cx } from './primitives';
 const ICONS = { heard: Ear, guitar: Guitar, vocals: Mic } as const;
 
 /**
- * Colour per level, from the night sky: dusty rose = not yet, lavender = learning, moonlight gold =
+ * Colour per level, from the night sky: dusty rose = not yet, indigo = learning, moonlight gold =
  * got it / know it well. Each passes 4.5:1 as text on paper and in the night sky; the words always
  * say the level too, so colour is never the only cue.
  */
 export function levelTone(value: string | undefined) {
   if (value === 'yes' || value === 'well') return 'text-[oklch(52%_0.11_80)] dark:text-moon';
-  if (value === 'learning' || value === 'some') return 'text-brand-600 dark:text-[oklch(76%_0.13_288)]';
+  if (value === 'learning' || value === 'some') return 'text-[oklch(50%_0.15_265)] dark:text-[oklch(78%_0.11_265)]';
   if (value === 'no' || value === 'new') return 'text-[oklch(53%_0.13_358)] dark:text-[oklch(80%_0.08_358)]';
   return 'text-zinc-300 dark:text-zinc-600';
 }

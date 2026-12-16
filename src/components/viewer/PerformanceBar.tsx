@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { ChevronDown, ChevronUp, Minus, Pause, Play, Plus, RotateCcw, SlidersHorizontal, Type, X } from 'lucide-react';
 import type { ScriptMode } from '../../utils/chinese';
 import type { ColumnMode, RomanMode } from './LyricsView';
@@ -88,11 +89,38 @@ const SPEED_MAX = 120;
  */
 export function PerformanceBar(p: Props) {
   const [expanded, setExpanded] = useState(false);
+  // Tucked away to a small corner pill so it doesn't cover the lyrics while you play. Remembered between songs.
+  const [mini, setMini] = useLocalSetting<boolean>('dockMinimised', false);
   // One pulse per beat; tempos outside 40–240 are probably typos, so no pulse rather than a frantic one.
   const beatMs = p.bpm && p.bpm >= 40 && p.bpm <= 240 ? Math.round(60_000 / p.bpm) : 0;
   const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
   const faster = Math.min(SPEED_MAX, Math.max(p.speed + 1, Math.round(p.speed * 1.15)));
   const slower = Math.max(SPEED_MIN, Math.min(p.speed - 1, Math.round(p.speed / 1.15)));
+
+  const orb = (size: string, icon: string) => (
+    <button
+      type="button"
+      onClick={() => p.setScrolling(!p.scrolling)}
+      aria-pressed={p.scrolling}
+      aria-label={p.scrolling ? 'Pause auto-scroll' : 'Start auto-scroll'}
+      className={cx('play-orb grid shrink-0 place-items-center rounded-full', size, p.scrolling && beatMs > 0 && 'beat-glow')}
+      style={p.scrolling && beatMs > 0 ? ({ '--beat': `${beatMs}ms` } as CSSProperties) : undefined}
+    >
+      {p.scrolling ? <Pause className={cx(icon, 'fill-current')} /> : <Play className={cx(icon, 'translate-x-0.5 fill-current')} />}
+    </button>
+  );
+
+  if (mini)
+    return (
+      <div className="pointer-events-none fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 lg:right-8 lg:bottom-5">
+        <div className="glass dock pointer-events-auto flex items-center gap-1.5 rounded-full p-1.5">
+          {orb('size-12', 'size-5')}
+          <button type="button" onClick={() => setMini(false)} aria-label="Show player controls" title="Show player controls" className="dock-soft grid size-10 place-items-center rounded-full">
+            <ChevronUp className="size-5" />
+          </button>
+        </div>
+      </div>
+    );
 
   const key = (
     <Stepper label="Key" display={`${p.soundingKey}${p.transpose ? ` ${sign(p.transpose)}` : ''}`} onDec={() => p.setTranspose(p.transpose - 1)} onInc={() => p.setTranspose(p.transpose + 1)} />
@@ -121,7 +149,19 @@ export function PerformanceBar(p: Props) {
 
   return (
     <div className="pointer-events-none fixed inset-x-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 flex justify-center lg:inset-x-8 lg:bottom-5 lg:left-80">
-      <div className="glass dock pointer-events-auto flex w-full max-w-md flex-col gap-2 rounded-[1.875rem] p-2 sm:p-2.5 lg:w-auto lg:max-w-none">
+      <div className="glass dock pointer-events-auto relative flex w-full max-w-md flex-col gap-2 rounded-[1.875rem] p-2 sm:p-2.5 lg:w-auto lg:max-w-none">
+        <button
+          type="button"
+          onClick={() => {
+            setExpanded(false);
+            setMini(true);
+          }}
+          aria-label="Hide player controls"
+          title="Hide player controls"
+          className="glass dock absolute -top-4 left-1/2 grid h-7 w-14 -translate-x-1/2 place-items-center rounded-full border-zinc-300 text-zinc-700 hover:text-zinc-950 dark:border-white/20 dark:text-zinc-200 dark:hover:text-white"
+        >
+          <ChevronDown className="size-5" />
+        </button>
         {expanded && (
           <div id="dock-more" className="flex flex-wrap items-center justify-center gap-2 border-b border-zinc-900/10 px-1 pt-1 pb-3 dark:border-white/10">
             <div className="flex flex-wrap justify-center gap-2 lg:hidden">
@@ -180,16 +220,7 @@ export function PerformanceBar(p: Props) {
             </div>
             <div className="lg:hidden">{speed}</div>
           </div>
-          <button
-            type="button"
-            onClick={() => p.setScrolling(!p.scrolling)}
-            aria-pressed={p.scrolling}
-            aria-label={p.scrolling ? 'Pause auto-scroll' : 'Start auto-scroll'}
-            className={cx('play-orb grid size-14 shrink-0 place-items-center rounded-full sm:size-16', p.scrolling && beatMs > 0 && 'beat-glow')}
-            style={p.scrolling && beatMs > 0 ? ({ '--beat': `${beatMs}ms` } as CSSProperties) : undefined}
-          >
-            {p.scrolling ? <Pause className="size-7 fill-current" /> : <Play className="size-7 translate-x-0.5 fill-current" />}
-          </button>
+          {orb('size-14 sm:size-16', 'size-7')}
           <div className="flex items-center gap-2 sm:gap-4">
             <div className="hidden lg:block">{speed}</div>
             <button
