@@ -19,6 +19,7 @@ import { FiltersDialog } from './FiltersDialog';
 import { cleanTitle } from '../../utils/titleList';
 import { SORT_OPTIONS, sortSongs, type SortMode } from '../../utils/sort';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
+import { useDragSelect } from '../../hooks/useDragSelect';
 import { canonicalKey, listArtists } from '../../utils/artists';
 
 export function LibraryPage() {
@@ -112,6 +113,13 @@ export function LibraryPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [results]);
+
+  // Drag across songs with the mouse to tick them; songs already ticked stay ticked.
+  const dragBase = useRef<Set<string>>(new Set());
+  const drag = useDragSelect({
+    onStart: () => (dragBase.current = selected),
+    onChange: (ids) => setSelected(new Set([...dragBase.current, ...ids])),
+  });
 
   const chosen = (songs ?? []).filter((s) => selected.has(s.id));
   const toggle = (id: string) =>
@@ -402,11 +410,12 @@ export function LibraryPage() {
           )}
         </EmptyState>
       ) : (
-        view === 'tiles' ? (
+        <div ref={drag.ref}>
+        {view === 'tiles' ? (
           // As many columns as fit at 16rem or more each, never more than 3, so it tracks both window width and text size.
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,max(16rem,calc((100%_-_2rem)/3))),1fr))] gap-4">
             {results.map((s) => (
-              <li key={s.id} className="group relative flex">
+              <li key={s.id} data-select-id={s.id} className="group relative flex">
                 <SongCard song={s} highlightProgression={filters.progression} />
                 <button
                   type="button"
@@ -435,7 +444,7 @@ export function LibraryPage() {
         ) : (
           <ul className="emboss flex flex-col divide-y divide-zinc-200 rounded-[1.75rem] px-2 sm:px-3 dark:divide-white/8">
             {results.map((s) => (
-              <li key={s.id} className="flex items-center gap-1">
+              <li key={s.id} data-select-id={s.id} className="flex items-center gap-1">
                 <button
                   type="button"
                   aria-label={selected.has(s.id) ? `Deselect ${s.title}` : `Select ${s.title}`}
@@ -449,7 +458,9 @@ export function LibraryPage() {
               </li>
             ))}
           </ul>
-        )
+        )}
+        {drag.box && <div aria-hidden className="pointer-events-none fixed z-40 rounded-md border border-brand-500 bg-brand-500/15 dark:border-brand-300 dark:bg-brand-300/15" style={drag.box} />}
+        </div>
       )}
       {archivedSongs > 0 && (
         <p className="mt-6 text-center text-sm text-zinc-500">
@@ -459,7 +470,7 @@ export function LibraryPage() {
         </p>
       )}
       <p className="mt-6 hidden text-xs text-zinc-500 lg:block">
-        Shortcuts: <kbd>/</kbd> search · <kbd>Ctrl/⌘ A</kbd> select all · <kbd>Esc</kbd> clear selection
+        Shortcuts: <kbd>/</kbd> search · drag across songs to select · <kbd>Ctrl/⌘ A</kbd> select all · <kbd>Esc</kbd> clear selection
       </p>
     </div>
   );
