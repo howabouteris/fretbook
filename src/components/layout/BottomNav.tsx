@@ -23,11 +23,13 @@ export function BottomNav({ route }: { route: Route }) {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={cx(
-                'flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium',
-                active ? 'text-zinc-900 dark:text-white' : 'text-zinc-500 dark:text-zinc-400',
+                'flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-medium',
+                active ? 'font-semibold text-brand-700 dark:text-brand-300' : 'text-zinc-500 dark:text-zinc-400',
               )}
             >
-              <Icon className="size-6" strokeWidth={active ? 2.4 : 1.8} aria-hidden />
+              <span className={cx('grid h-8 w-14 place-items-center rounded-full transition-colors', active && 'bg-brand-100 dark:bg-brand-500/20')}>
+                <Icon className="size-6" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
+              </span>
               {label}
             </a>
           </li>

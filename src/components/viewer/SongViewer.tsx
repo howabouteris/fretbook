@@ -283,7 +283,7 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
                   <button
                     type="button"
                     onClick={() => startBulkFill([song])}
-                    className="mb-3 inline-flex h-10 items-center gap-2 rounded-xl bg-zinc-900 px-4 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+                    className="mb-3 inline-flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white dark:bg-brand-300 dark:text-brand-950"
                   >
                     <Sparkles className="size-4" /> Find lyrics &amp; chords in the background
                   </button>

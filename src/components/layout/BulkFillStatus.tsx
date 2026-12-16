@@ -86,7 +86,7 @@ export function BulkFillStatus() {
           )}
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-          <div className="h-full bg-zinc-900 transition-all dark:bg-zinc-100" style={{ width: `${(done / s.total) * 100}%` }} />
+          <div className="h-full bg-brand-600 transition-all dark:bg-brand-300" style={{ width: `${(done / s.total) * 100}%` }} />
         </div>
         {s.stopped && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{s.stopped}</p>}
         {!s.running && ok > 0 && (

@@ -24,7 +24,7 @@ export function ChordDiagram({ position, name }: { position: ChordPosition; name
   const describe = frets.map((f) => (f < 0 ? 'x' : f === 0 ? '0' : String(f + baseFret - 1))).join(' ');
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-32 text-zinc-900 dark:text-zinc-100" role="img" aria-label={`${name} chord, strings low to high: ${describe}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-32 text-brand-700 dark:text-brand-300" role="img" aria-label={`${name} chord, strings low to high: ${describe}`}>
       {/* nut, or the starting fret number */}
       {baseFret === 1 ? (
         <rect x={PAD_X - 1} y={TOP - 4} width={W - PAD_X * 2 + 2} height={4} fill="currentColor" />
@@ -57,7 +57,7 @@ export function ChordDiagram({ position, name }: { position: ChordPosition; name
           <g key={`m${s}`}>
             <circle cx={x(s)} cy={y(f)} r={7} fill="currentColor" />
             {fingers[s] ? (
-              <text x={x(s)} y={y(f) + 3.5} fontSize={10} textAnchor="middle" className="fill-white dark:fill-zinc-900">
+              <text x={x(s)} y={y(f) + 3.5} fontSize={10} textAnchor="middle" className="fill-white dark:fill-brand-950">
                 {fingers[s]}
               </text>
             ) : null}
@@ -92,7 +92,7 @@ function ChordCard({ name }: { name: string }) {
   const pos = found.positions[i % n]!;
   return (
     <div className="flex flex-col items-center px-2 pt-2 pb-1">
-      <p className="font-mono text-base font-bold">{found.shown}</p>
+      <p className="font-mono text-base font-bold text-amber-800 dark:text-amber-300">{found.shown}</p>
       {found.bassNote && <p className="text-xs text-zinc-500">play {found.bassNote} in the bass</p>}
       <ChordDiagram position={pos} name={found.shown} />
       {n > 1 && (

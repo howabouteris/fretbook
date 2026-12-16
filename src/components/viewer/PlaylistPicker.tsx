@@ -51,7 +51,7 @@ export function PlaylistPicker({ song }: { song: Song }) {
                     <span
                       className={cx(
                         'grid size-5 place-items-center rounded-md border',
-                        on ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900' : 'border-zinc-300 dark:border-zinc-600',
+                        on ? 'border-brand-600 bg-brand-600 text-white dark:border-brand-300 dark:bg-brand-300 dark:text-brand-950' : 'border-zinc-300 dark:border-zinc-600',
                       )}
                     >
                       {on && <Check className="size-3.5" />}

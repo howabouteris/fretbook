@@ -317,7 +317,7 @@ function BrowsePicker({ songs, has, toggle }: PickerProps & { songs: Song[] }) {
                 <span className="min-w-0 flex-1 truncate font-medium">{song.title}</span>
                 <span className="truncate text-sm text-zinc-500">{song.artist}</span>
                 <span className="text-xs text-zinc-500">{song.originalKey}</span>
-                {n > 0 && <span className="rounded bg-zinc-900 px-1.5 text-xs text-white dark:bg-zinc-100 dark:text-zinc-900">{n}</span>}
+                {n > 0 && <span className="rounded bg-brand-600 px-1.5 text-xs text-white dark:bg-brand-300 dark:text-brand-950">{n}</span>}
               </button>
               {isOpen && (
                 <ul className="mb-2 ml-6 divide-y divide-zinc-100 dark:divide-zinc-900">

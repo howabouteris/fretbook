@@ -20,7 +20,7 @@ export function AZKeypad({ value, onChange, counts }: { value: string; onChange:
             className={cx(
               'relative flex aspect-square min-h-11 items-center justify-center rounded-xl text-xl font-semibold transition-colors active:scale-95',
               active
-                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                ? 'bg-brand-600 text-white dark:bg-brand-300 dark:text-brand-950'
                 : n
                   ? 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
                   : 'bg-zinc-50 text-zinc-400 dark:bg-zinc-900 dark:text-zinc-600',

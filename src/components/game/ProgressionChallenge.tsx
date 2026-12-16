@@ -44,12 +44,12 @@ export function ProgressionChallenge() {
         }}
       >
         <input className={cx(inputClass, 'h-12 text-base')} placeholder="Custom: 2-5-1, vi IV I V, 1645…" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Custom progression" />
-        <button type="submit" className="h-12 shrink-0 rounded-xl bg-zinc-900 px-5 font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
+        <button type="submit" className="h-12 shrink-0 rounded-xl bg-brand-600 px-5 font-medium text-white dark:bg-brand-300 dark:text-brand-950">
           Find
         </button>
       </form>
       <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-        <input type="checkbox" className="size-4 accent-zinc-900 dark:accent-zinc-100" checked={rotations} onChange={(e) => setRotations(e.target.checked)} />
+        <input type="checkbox" className="size-4 accent-brand-600 dark:accent-brand-300" checked={rotations} onChange={(e) => setRotations(e.target.checked)} />
         Include rotations of the loop (e.g. 1-5-6-4 also matches 6-4-1-5)
       </label>
 

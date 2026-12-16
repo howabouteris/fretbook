@@ -101,13 +101,13 @@ export function SettingsPage() {
           <fieldset className="mb-3 flex flex-col gap-2 text-sm">
             <legend className="sr-only">Import mode</legend>
             <label className="flex items-start gap-2">
-              <input type="radio" name="mode" className="mt-1 accent-zinc-900 dark:accent-zinc-100" checked={mode === 'merge'} onChange={() => setMode('merge')} />
+              <input type="radio" name="mode" className="mt-1 accent-brand-600 dark:accent-brand-300" checked={mode === 'merge'} onChange={() => setMode('merge')} />
               <span>
                 <strong>Merge</strong>: add new songs, update ones that are newer in the file, keep everything else.
               </span>
             </label>
             <label className="flex items-start gap-2">
-              <input type="radio" name="mode" className="mt-1 accent-zinc-900 dark:accent-zinc-100" checked={mode === 'overwrite'} onChange={() => setMode('overwrite')} />
+              <input type="radio" name="mode" className="mt-1 accent-brand-600 dark:accent-brand-300" checked={mode === 'overwrite'} onChange={() => setMode('overwrite')} />
               <span>
                 <strong>Overwrite</strong>: replace this device's library with the file exactly.
               </span>

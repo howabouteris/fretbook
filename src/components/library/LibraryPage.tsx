@@ -142,7 +142,7 @@ export function LibraryPage() {
           <a href="#/settings" aria-label="Backup & settings" className="rounded-xl p-2 hover:bg-zinc-100 lg:hidden dark:hover:bg-zinc-800">
             <Settings className="size-5" />
           </a>
-          <a href="#/new" className="inline-flex h-10 items-center gap-2 rounded-xl bg-zinc-900 px-4 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
+          <a href="#/new" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white dark:bg-brand-300 dark:text-brand-950">
             <Plus className="size-4" /> <span className="hidden sm:inline">New song</span>
           </a>
         </div>
@@ -214,7 +214,7 @@ export function LibraryPage() {
               onClick={() => setFilters({ tag: filters.tag === t ? '' : t })}
               className={cx(
                 'shrink-0 rounded-md px-2 py-0.5 text-xs',
-                filters.tag === t ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
+                filters.tag === t ? 'bg-brand-600 text-white dark:bg-brand-300 dark:text-brand-950' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
               )}
             >
               #{t}

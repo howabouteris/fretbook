@@ -78,7 +78,7 @@ export function ChainFinder() {
               const pick = results[Math.floor(Math.random() * results.length)];
               if (pick) navigate({ name: 'song', id: pick.songId, section: pick.sectionId, line: pick.lineIndex });
             }}
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-zinc-900 px-4 font-medium text-white disabled:opacity-30 dark:bg-zinc-100 dark:text-zinc-900"
+            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl bg-brand-600 px-4 font-medium text-white disabled:opacity-30 dark:bg-brand-300 dark:text-brand-950"
           >
             <Shuffle className="size-5" /> <span className="hidden sm:inline">Random</span>
           </button>

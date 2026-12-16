@@ -35,7 +35,7 @@ export function SongRow({ song, highlightProgression, playlistId, className }: {
               key={p}
               className={cx(
                 'rounded px-1 font-mono',
-                hp && normaliseProgression(p).includes(hp) ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'bg-zinc-100 dark:bg-zinc-800',
+                hp && normaliseProgression(p).includes(hp) ? 'bg-brand-600 text-white dark:bg-brand-300 dark:text-brand-950' : 'bg-zinc-100 dark:bg-zinc-800',
               )}
             >
               {p}

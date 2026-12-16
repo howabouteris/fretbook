@@ -41,7 +41,7 @@ export function ProgressionInput({ value, onChange, detected = [] }: { value: st
       )}
     <div className="flex flex-wrap items-center gap-1.5">
       {value.map((p) => (
-        <span key={p} className="inline-flex h-8 items-center gap-1 rounded-lg bg-zinc-900 pr-1 pl-2 font-mono text-sm text-white dark:bg-zinc-100 dark:text-zinc-900">
+        <span key={p} className="inline-flex h-8 items-center gap-1 rounded-lg bg-brand-600 pr-1 pl-2 font-mono text-sm text-white dark:bg-brand-300 dark:text-brand-950">
           {p}
           <button type="button" aria-label={`Remove ${p}`} onClick={() => onChange(value.filter((x) => x !== p))} className="rounded p-0.5 hover:bg-white/20">
             <X className="size-3.5" />

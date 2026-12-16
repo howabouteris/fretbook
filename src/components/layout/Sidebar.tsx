@@ -59,7 +59,7 @@ export function Sidebar({ route }: { route: Route }) {
             aria-current={active ? 'page' : undefined}
             className={cx(
               'flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium',
-              active ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900' : 'text-zinc-700 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800',
+              active ? 'bg-brand-600 text-white dark:bg-brand-300 dark:text-brand-950' : 'text-zinc-700 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800',
             )}
           >
             <Icon className="size-4" aria-hidden /> {label}
@@ -128,7 +128,7 @@ export function Sidebar({ route }: { route: Route }) {
               <label className="flex h-8 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm hover:bg-zinc-200/60 dark:hover:bg-zinc-800">
                 <input
                   type="checkbox"
-                  className="size-4 accent-zinc-900 dark:accent-zinc-100"
+                  className="size-4 accent-brand-600 dark:accent-brand-300"
                   checked={filters.languages.includes(l)}
                   onChange={() => {
                     toggleLanguage(l);
@@ -173,7 +173,7 @@ export function Sidebar({ route }: { route: Route }) {
         <label className="mt-2 flex items-center gap-2 px-2 text-xs text-zinc-600 dark:text-zinc-400">
           <input
             type="checkbox"
-            className="accent-zinc-900 dark:accent-zinc-100"
+            className="accent-brand-600 dark:accent-brand-300"
             checked={filters.includeRotations}
             onChange={(e) => setFilters({ includeRotations: e.target.checked })}
           />

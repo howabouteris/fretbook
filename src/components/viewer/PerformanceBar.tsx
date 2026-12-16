@@ -106,7 +106,7 @@ export function PerformanceBar(p: Props) {
       )}
       <label className="flex h-10 items-center gap-2 rounded-xl bg-zinc-100 px-3 text-sm dark:bg-zinc-800">
         <span className="text-xs text-zinc-500">Speed</span>
-        <input type="range" min={5} max={120} step={1} value={p.speed} onChange={(e) => p.setSpeed(Number(e.target.value))} aria-label="Auto-scroll speed" className="w-28 accent-zinc-900 dark:accent-zinc-100" />
+        <input type="range" min={5} max={120} step={1} value={p.speed} onChange={(e) => p.setSpeed(Number(e.target.value))} aria-label="Auto-scroll speed" className="w-28 accent-brand-600 dark:accent-brand-300" />
       </label>
       <div className="flex items-center rounded-xl bg-zinc-100 dark:bg-zinc-800" role="group" aria-label="Text size">
         <button type="button" aria-label="Smaller text" onClick={() => p.setFontSize(Math.max(14, p.fontSize - 2))} className="grid size-10 place-items-center rounded-l-xl hover:bg-zinc-200 dark:hover:bg-zinc-700">
@@ -146,7 +146,7 @@ export function PerformanceBar(p: Props) {
             aria-pressed={p.scrolling}
             aria-label={p.scrolling ? 'Pause auto-scroll' : 'Start auto-scroll'}
             className={cx(
-              'grid size-9 shrink-0 place-items-center rounded-xl bg-zinc-900 text-white sm:size-10 dark:bg-zinc-100 dark:text-zinc-900',
+              'grid size-9 shrink-0 place-items-center rounded-xl bg-brand-600 text-white sm:size-10 dark:bg-brand-300 dark:text-brand-950',
               p.scrolling && beatMs > 0 && 'beat-pulse',
             )}
             style={p.scrolling && beatMs > 0 ? ({ '--beat': `${beatMs}ms` } as CSSProperties) : undefined}

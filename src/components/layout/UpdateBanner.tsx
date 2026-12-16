@@ -22,7 +22,7 @@ export function UpdateBanner() {
   }, []);
   if (online && !ready) return null;
   return (
-    <div role="status" className="flex items-center justify-center gap-2 bg-zinc-900 px-3 py-1.5 text-xs text-white dark:bg-zinc-100 dark:text-zinc-900">
+    <div role="status" className="flex items-center justify-center gap-2 bg-zinc-900 px-3 py-1.5 text-xs text-white dark:bg-zinc-800 dark:text-zinc-100">
       {!online ? (
         <>
           <WifiOff className="size-3.5" /> Offline: everything still works

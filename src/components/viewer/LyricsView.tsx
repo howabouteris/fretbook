@@ -108,7 +108,7 @@ function Line({
 
   if (chordOnly) {
     return (
-      <div id={id} className="flex flex-wrap gap-x-4 font-mono text-[0.8em] font-bold text-zinc-900 dark:text-zinc-100">
+      <div id={id} className="flex flex-wrap gap-x-4 font-mono text-[0.8em] font-bold text-amber-800 dark:text-amber-300">
         {line.tokens.map((t, i) => (t.chord ? <ChordName key={i} name={chord(t.chord)} /> : null))}
       </div>
     );
@@ -138,7 +138,7 @@ function Line({
             className={cx('lyric-token text-left', canReveal && 'cursor-help rounded decoration-zinc-400 decoration-dotted underline-offset-4 hover:underline')}
           >
             {hasChords && (
-              <span className="min-h-[1.15em] pr-[0.3em] font-mono text-[0.78em] font-bold text-zinc-900 dark:text-white" aria-label={t.chord ? `chord ${chord(t.chord)}` : undefined}>
+              <span className="min-h-[1.15em] pr-[0.3em] font-mono text-[0.78em] font-bold text-amber-800 dark:text-amber-300" aria-label={t.chord ? `chord ${chord(t.chord)}` : undefined}>
                 {t.chord ? <ChordName name={chord(t.chord)} /> : ''}
               </span>
             )}

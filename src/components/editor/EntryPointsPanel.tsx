@@ -56,7 +56,7 @@ export function EntryPointsPanel({
           {candidates.map((c) => (
             <tr key={c.id} className="border-t border-zinc-100 dark:border-zinc-800">
               <td className="py-2">
-                <input type="checkbox" className="size-4 accent-zinc-900 dark:accent-zinc-100" checked={!excluded.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Include “${c.lineText}”`} />
+                <input type="checkbox" className="size-4 accent-brand-600 dark:accent-brand-300" checked={!excluded.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Include “${c.lineText}”`} />
               </td>
               <td className="font-mono text-lg font-bold">{c.initialLetter || <span className="text-xs font-normal text-amber-600" title="Add romanisation so this line gets a letter">?</span>}</td>
               <td>

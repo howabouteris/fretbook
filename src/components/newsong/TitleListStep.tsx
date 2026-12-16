@@ -111,7 +111,7 @@ export function TitleListStep() {
                       return n;
                     })
                   }
-                  className="size-4 accent-zinc-900 dark:accent-zinc-100"
+                  className="size-4 accent-brand-600 dark:accent-brand-300"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="font-medium">{r.title}</span>
