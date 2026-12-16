@@ -26,7 +26,7 @@ export function Sidebar({ route }: { route: Route }) {
   }, [songs]);
 
   const nav = [
-    { label: 'Library', icon: Library, href: '#/', active: route.name === 'library' },
+    { label: 'Library', icon: Library, href: '#/', active: route.name === 'library' || route.name === 'artist' },
     { label: 'Play', icon: Music2, href: lastSong ? `#/song/${encodeURIComponent(lastSong)}` : '#/', active: route.name === 'song' },
     { label: 'Game Mode', icon: Gamepad2, href: '#/game/chain', active: route.name === 'game' },
     { label: 'Medleys', icon: Layers, href: '#/medleys', active: route.name === 'medleys' || route.name === 'medley' || route.name === 'medleyEdit' },

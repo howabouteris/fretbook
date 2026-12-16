@@ -4,6 +4,7 @@ import { simplifierReady, simplifyForSearch } from './chinese';
 import { matchProgression } from './progressions';
 import { matchProgress } from './progress';
 import { normaliseForSearch } from './text';
+import { songHasArtist } from './artists';
 
 const cache = new WeakMap<Song, string>();
 
@@ -24,6 +25,7 @@ export function filterSongs(songs: Song[], f: LibraryFilters): Song[] {
   return songs.filter((s) => {
     if (f.languages.length && !f.languages.includes(s.language)) return false;
     if (f.tag && !s.tags.includes(f.tag)) return false;
+    if (f.artist && !songHasArtist(s, f.artist)) return false;
     if (f.progress && !matchProgress(s, f.progress)) return false;
     if (f.progression && !matchProgression(s, f.progression, f.includeRotations)) return false;
     if (!terms.length) return true;

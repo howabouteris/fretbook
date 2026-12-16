@@ -24,7 +24,7 @@ export function PlaylistPage({ id }: { id: string }) {
 
   const ordered = playlist.songIds.map((sid) => byId.get(sid)).filter((s) => s !== undefined);
   const firstPlayable = ordered.find((s) => !s.archivedAt);
-  const candidates = filterSongs(songs.filter((s) => !s.archivedAt), { query: q, languages: [], progression: '', tag: '', includeRotations: false, progress: EMPTY_PROGRESS_FILTER }).filter(
+  const candidates = filterSongs(songs.filter((s) => !s.archivedAt), { query: q, languages: [], progression: '', tag: '', artist: '', includeRotations: false, progress: EMPTY_PROGRESS_FILTER }).filter(
     (s) => !playlist.songIds.includes(s.id),
   );
 

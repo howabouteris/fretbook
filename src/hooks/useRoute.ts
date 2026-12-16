@@ -11,6 +11,7 @@ export type Route =
   | { name: 'game'; tab: 'chain' | 'progression' }
   | { name: 'settings' }
   | { name: 'archive' }
+  | { name: 'artist'; artist: string }
   | { name: 'medleys' }
   | { name: 'medley'; id: string }
   | { name: 'medleyEdit'; id: string };
@@ -42,6 +43,8 @@ export function parseHash(hash: string): Route {
       return { name: 'settings' };
     case 'archive':
       return { name: 'archive' };
+    case 'artist':
+      return parts[1] ? { name: 'artist', artist: parts[1] } : { name: 'library' };
     case 'medleys':
       return { name: 'medleys' };
     case 'medley':
@@ -76,6 +79,8 @@ export function href(route: Route): string {
       return '#/settings';
     case 'archive':
       return '#/archive';
+    case 'artist':
+      return `#/artist/${encodeURIComponent(route.artist)}`;
     case 'medleys':
       return '#/medleys';
     case 'medley':

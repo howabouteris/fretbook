@@ -34,7 +34,7 @@ export function sortLetter(text: string): string {
 }
 
 /** English and Chinese mixed by first letter (爱情转移 next to Always Online), then pinyin/alphabetical. */
-const byText = (a: string, b: string) => {
+export const byText = (a: string, b: string) => {
   // Titles with no A–Z letter (kana, Hangul, symbols) go after Z.
   const la = sortLetter(a).replace('#', '~');
   const lb = sortLetter(b).replace('#', '~');

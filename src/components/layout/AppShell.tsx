@@ -1,3 +1,4 @@
+import { ArtistPage } from '../library/ArtistPage';
 import { useEffect } from 'react';
 import { useRoute } from '../../hooks/useRoute';
 import { useTheme } from '../../hooks/useTheme';
@@ -52,6 +53,9 @@ export function AppShell() {
       break;
     case 'archive':
       page = <ArchivePage />;
+      break;
+    case 'artist':
+      page = <ArtistPage key={route.artist} artist={route.artist} />;
       break;
     case 'medleys':
       page = <MedleysPage />;

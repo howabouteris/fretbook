@@ -7,6 +7,8 @@ export interface LibraryFilters {
   languages: Language[];
   progression: string;
   tag: string;
+  /** artistKey() of one artist, or '' for any. */
+  artist: string;
   includeRotations: boolean;
   progress: ProgressFilter;
 }
@@ -19,7 +21,7 @@ interface Ctx {
   activeCount: number;
 }
 
-const EMPTY: LibraryFilters = { query: '', languages: [], progression: '', tag: '', includeRotations: false, progress: EMPTY_PROGRESS_FILTER };
+const EMPTY: LibraryFilters = { query: '', languages: [], progression: '', tag: '', artist: '', includeRotations: false, progress: EMPTY_PROGRESS_FILTER };
 const FiltersContext = createContext<Ctx | null>(null);
 
 export function FiltersProvider({ children }: { children: ReactNode }) {
@@ -31,7 +33,7 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
       toggleLanguage: (l) =>
         set((prev) => ({ ...prev, languages: prev.languages.includes(l) ? prev.languages.filter((x) => x !== l) : [...prev.languages, l] })),
       reset: () => set(EMPTY),
-      activeCount: filters.languages.length + (filters.progression ? 1 : 0) + (filters.tag ? 1 : 0) + Object.values(filters.progress).filter(Boolean).length,
+      activeCount: filters.languages.length + (filters.progression ? 1 : 0) + (filters.tag ? 1 : 0) + (filters.artist ? 1 : 0) + Object.values(filters.progress).filter(Boolean).length,
     }),
     [filters],
   );

@@ -1,3 +1,4 @@
+import { splitArtists } from '../../utils/artists';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Archive, ArchiveRestore, Check, ChevronLeft, ChevronRight, Pencil, Sparkles } from 'lucide-react';
 import { usePlaylist, useSong, useSongs } from '../../hooks/useLibrary';
@@ -182,7 +183,20 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="text-3xl font-semibold tracking-tight lg:text-4xl">{song.title}</h1>
-            <p className="mt-1 text-zinc-500">{song.artist}</p>
+            <p className="mt-1 text-zinc-500">
+              {splitArtists(song.artist).map((a, i) => (
+                <span key={i}>
+                  {i > 0 && ' / '}
+                  <a
+                    href={`#/artist/${encodeURIComponent(a)}`}
+                    title={`More songs by ${a}`}
+                    className="underline decoration-zinc-300 decoration-dotted underline-offset-4 hover:text-zinc-900 hover:decoration-solid dark:decoration-zinc-600 dark:hover:text-zinc-100"
+                  >
+                    {a}
+                  </a>
+                </span>
+              ))}
+            </p>
             <div className="flex flex-wrap items-start gap-x-2">
               <ProgressPicker song={song} />
               {!song.archivedAt && <PlaylistPicker song={song} />}

@@ -16,6 +16,7 @@ import { SongRow } from './SongRow';
 import { cleanTitle } from '../../utils/titleList';
 import { SORT_OPTIONS, sortSongs, type SortMode } from '../../utils/sort';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
+import { listArtists } from '../../utils/artists';
 
 export function LibraryPage() {
   const songs = useSongs();
@@ -80,6 +81,8 @@ export function LibraryPage() {
   const [sort, setSort] = useLocalSetting<SortMode>('library.sort', 'title');
   const results = useMemo(() => (songs ? sortSongs(filterSongs(songs, filters), sort) : []), [songs, filters, sort]);
   const allTags = useMemo(() => [...new Set((songs ?? []).flatMap((s) => s.tags))].sort(), [songs]);
+  const artists = useMemo(() => listArtists(songs ?? []), [songs]);
+  const artistName = artists.find((a) => a.key === filters.artist)?.name ?? filters.artist;
   const languagesInUse = useMemo(() => LANGUAGES.filter((l) => songs?.some((s) => s.language === l)), [songs]);
 
   useEffect(() => {
@@ -235,6 +238,20 @@ export function LibraryPage() {
           </select>
         ))}
       </div>
+        <select
+          aria-label="Filter by artist"
+          value={filters.artist}
+          onChange={(e) => setFilters({ artist: e.target.value })}
+          className={cx(inputClass, 'h-9 w-full py-0 text-xs sm:w-48 sm:text-sm', filters.artist && 'border-zinc-900 dark:border-zinc-100')}
+        >
+          <option value="">Artist: any ({artists.length})</option>
+          {filters.artist && !artists.some((a) => a.key === filters.artist) && <option value={filters.artist}>{artistName}</option>}
+          {artists.map((a) => (
+            <option key={a.key} value={a.key}>
+              {a.name} ({a.count})
+            </option>
+          ))}
+        </select>
         <label className="flex w-full items-center gap-2 text-sm text-zinc-500 sm:ml-auto sm:w-auto">
           <ArrowUpDown className="size-4 shrink-0" aria-hidden />
           <span className="sr-only">Sort songs</span>
@@ -255,6 +272,7 @@ export function LibraryPage() {
             ...filters.languages,
             filters.progression && `progression ${normaliseProgression(filters.progression)}`,
             filters.tag && `#${filters.tag}`,
+            filters.artist && artistName,
             ...PROGRESS_PARTS.map((p) =>
               filters.progress[p.key] === 'unset' ? `${p.label} not rated` : filters.progress[p.key] && `${p.label} ${levelLabel(p.key, filters.progress[p.key])?.toLowerCase()}`,
             ),
