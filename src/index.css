@@ -228,12 +228,12 @@
   z-index: 60;
   pointer-events: none;
   animation: burst-fade 1.2s linear forwards;
-  color: var(--color-emerald-600);
-  font-size: 18px;
+  color: oklch(52% 0.11 80);
+  font-size: 1.125rem;
   font-weight: 600;
 }
 .dark .note-burst {
-  color: var(--color-emerald-300);
+  color: var(--color-moon);
 }
 .note-burst > span {
   position: absolute;

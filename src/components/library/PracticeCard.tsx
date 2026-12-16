@@ -35,7 +35,7 @@ export function StreakCard({ className }: { className?: string }) {
         <h2 id="streak-h" className="text-lg font-extrabold whitespace-nowrap sm:text-xl">
           {s.days ? `${s.days}-day streak` : 'No streak yet'}
         </h2>
-        <p className={cx('text-[0.8125rem] font-semibold', s.playedToday ? 'text-emerald-700 dark:text-emerald-300' : s.days ? 'text-amber-800 dark:text-amber-300' : 'text-zinc-500')}>
+        <p className={cx('text-[0.8125rem] font-semibold', s.playedToday ? 'text-[oklch(52%_0.11_80)] dark:text-moon' : s.days ? 'text-amber-800 dark:text-amber-300' : 'text-zinc-500')}>
           {s.playedToday ? 'Played today' : s.days ? 'Play today to keep it' : 'Play a song for a minute'}
         </p>
       </div>

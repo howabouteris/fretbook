@@ -45,7 +45,7 @@ export function ProgressPicker({ song }: { song: Song }) {
                     }}
                     className={cx(
                       'h-8 rounded-full border px-3 text-sm',
-                      on ? 'border-current font-medium ' + levelTone(l.value) : 'border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300',
+                      on ? 'border-current bg-current/10 font-semibold ' + levelTone(l.value) : 'border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300',
                     )}
                   >
                     {l.label}
