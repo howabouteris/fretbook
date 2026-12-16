@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useDismiss } from '../../hooks/useDismiss';
 import { Check, ListMusic, Plus } from 'lucide-react';
 import { usePlaylists } from '../../hooks/useLibrary';
 import { storage } from '../../services/storageAdapter';
@@ -11,6 +12,7 @@ export function PlaylistPicker({ song }: { song: Song }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const inLists = playlists.filter((p) => p.songIds.includes(song.id));
+  const ref = useDismiss<HTMLDivElement>(open, useCallback(() => setOpen(false), []));
 
   const create = async () => {
     const n = name.trim();
@@ -21,7 +23,7 @@ export function PlaylistPicker({ song }: { song: Song }) {
   };
 
   return (
-    <div className="mt-2">
+    <div ref={ref} className="flex min-w-0 items-center sm:relative">
       <button
         type="button"
         aria-expanded={open}
@@ -31,11 +33,11 @@ export function PlaylistPicker({ song }: { song: Song }) {
         <ListMusic className="size-4" aria-hidden />
         {inLists.length ? `In ${inLists.length} playlist${inLists.length > 1 ? 's' : ''}` : 'Add to playlist'}
       </button>
-      {!open && inLists.length > 0 && (
-        <span className="ml-2 text-sm text-zinc-500">{inLists.map((p) => p.name).join(', ')}</span>
+      {inLists.length > 0 && (
+        <span className="ml-2 truncate text-sm text-zinc-500">{inLists.map((p) => p.name).join(', ')}</span>
       )}
       {open && (
-        <div className="mt-2 max-w-sm rounded-2xl border border-zinc-200 p-2 dark:border-zinc-800">
+        <div className="popover-card absolute inset-x-0 top-full z-30 mt-2 rounded-2xl sm:right-auto sm:w-max sm:max-w-[min(32rem,calc(100vw-3rem))] p-2 sm:min-w-72">
           <ul className="flex flex-col">
             {playlists.map((p) => {
               const on = p.songIds.includes(song.id);

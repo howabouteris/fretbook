@@ -199,7 +199,8 @@ export function SongViewer({ id, section, line, playlist: playlistId }: Props) {
                 </span>
               ))}
             </p>
-            <div className="flex flex-wrap items-start gap-x-2">
+            {/* Both pickers float over the page when open, anchored to this row, so nothing below moves. */}
+            <div className="relative mt-3 flex flex-wrap items-center gap-2">
               <ProgressPicker song={song} />
               {!song.archivedAt && <PlaylistPicker song={song} />}
             </div>

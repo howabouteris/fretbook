@@ -431,6 +431,18 @@ html:not(.dark) .night-only {
     background: oklch(100% 0 0 / 0.14);
   }
 
+  /* A solid floating card (menus and pickers) over the page: it must hide what's under it. */
+  .popover-card {
+    background: oklch(99.2% 0.004 292);
+    border: 1px solid oklch(90% 0.022 292);
+    box-shadow: 0 18px 40px -12px oklch(35% 0.1 288 / 0.35);
+  }
+  .dark .popover-card {
+    background: oklch(19% 0.055 285);
+    border-color: oklch(100% 0 0 / 0.12);
+    box-shadow: 0 24px 48px -16px oklch(3% 0.02 285 / 0.95);
+  }
+
   /* Frosted glass over the sky, with a solid fallback where blur isn't supported. */
   .glass {
     background: oklch(100% 0 0 / 0.82);

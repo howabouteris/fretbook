@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useDismiss } from '../../hooks/useDismiss';
 import { storage } from '../../services/storageAdapter';
 import { floatNotes, strumKey } from '../../services/celebrate';
 import type { Song } from '../../types/song';
@@ -10,9 +11,10 @@ import { cx } from '../ui/primitives';
 export function ProgressPicker({ song }: { song: Song }) {
   const [open, setOpen] = useState(false);
   const rated = PROGRESS_PARTS.some((p) => song.progress?.[p.key]);
+  const ref = useDismiss<HTMLDivElement>(open, useCallback(() => setOpen(false), []));
 
   return (
-    <div className="mt-2">
+    <div ref={ref} className="sm:relative">
       <button
         type="button"
         aria-expanded={open}
@@ -23,7 +25,7 @@ export function ProgressPicker({ song }: { song: Song }) {
         {rated ? 'My progress' : 'Rate my progress'}
       </button>
       {open && (
-        <div className="mt-2 flex max-w-md flex-col gap-2 rounded-2xl border border-zinc-200 p-3 dark:border-zinc-800">
+        <div className="popover-card absolute inset-x-0 top-full z-30 mt-2 rounded-2xl sm:right-auto sm:w-max sm:max-w-[min(32rem,calc(100vw-3rem))] flex flex-col gap-2 p-3 sm:p-4">
           {PROGRESS_PARTS.map((part) => (
             <div key={part.key} role="radiogroup" aria-label={part.label} className="flex flex-wrap items-center gap-1.5">
               <span className="w-full shrink-0 text-xs sm:w-16 font-semibold tracking-wide text-zinc-500 uppercase">{part.label}</span>
