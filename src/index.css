@@ -196,6 +196,21 @@
   animation: beat var(--beat, 500ms) cubic-bezier(0.2, 0.8, 0.3, 1) infinite;
 }
 
+/* The dock's play button glows outwards on every beat while lyrics scroll: a ring that grows and
+   fades, with a slight press. Moonlight in the night sky, violet on paper. */
+@keyframes beat-glow {
+  0% { transform: scale(1.06); box-shadow: 0 0 0 0 var(--beat-ring), 0 14px 24px -10px oklch(40% 0.14 288 / 0.75); }
+  70% { transform: scale(1); box-shadow: 0 0 0 14px oklch(91% 0.12 98 / 0), 0 14px 24px -10px oklch(40% 0.14 288 / 0.75); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 oklch(91% 0.12 98 / 0), 0 14px 24px -10px oklch(40% 0.14 288 / 0.75); }
+}
+.beat-glow {
+  --beat-ring: oklch(70.2% 0.113 288 / 0.6);
+  animation: beat-glow var(--beat, 500ms) ease-out infinite;
+}
+.dark .beat-glow {
+  --beat-ring: oklch(91% 0.12 98 / 0.55);
+}
+
 /* "Got it": notes float up (the button's pop is in services/celebrate.ts). The group fades as one, so overlapping notes
    never stack into darker patches; each note only moves. */
 @keyframes burst-fade {
@@ -233,7 +248,8 @@
     transition: none !important;
   }
   .chord-bump,
-  .beat-pulse {
+  .beat-pulse,
+  .beat-glow {
     animation: none;
   }
 }
@@ -392,6 +408,27 @@ html:not(.dark) .night-only {
     color: var(--color-brand-950);
     background: linear-gradient(150deg, oklch(86% 0.08 288), var(--color-brand-300), oklch(66% 0.14 288));
     box-shadow: 0 0 24px oklch(80% 0.1 288 / 0.45);
+  }
+
+  /* The player dock: glass with a deeper shadow, and soft round buttons on it. */
+  .dock {
+    box-shadow: 0 24px 40px -18px oklch(35% 0.1 288 / 0.45);
+  }
+  .dark .dock {
+    background: oklch(22% 0.08 285 / 0.62);
+    box-shadow: 0 24px 40px -18px oklch(3% 0.02 285 / 0.9);
+  }
+  .dock-soft {
+    background: oklch(30% 0.05 288 / 0.06);
+  }
+  .dock-soft:hover {
+    background: oklch(30% 0.05 288 / 0.12);
+  }
+  .dark .dock-soft {
+    background: oklch(100% 0 0 / 0.08);
+  }
+  .dark .dock-soft:hover {
+    background: oklch(100% 0 0 / 0.14);
   }
 
   /* Frosted glass over the sky, with a solid fallback where blur isn't supported. */
