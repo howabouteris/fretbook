@@ -12,9 +12,9 @@ export function SongCard({ song, highlightProgression }: { song: Song; highlight
     <a href={`#/song/${encodeURIComponent(song.id)}`} className="emboss flex min-w-0 flex-1 items-center gap-3.5 rounded-[1.375rem] p-3">
       <SongCover song={song} className="size-[4.5rem] sm:size-20" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[17px] font-bold">{song.title}</p>
+        <p className="truncate text-[1.0625rem] font-bold">{song.title}</p>
         <p className="mt-0.5 truncate text-sm font-medium text-zinc-500">{song.artist || song.language}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem]">
           <span className="font-bold whitespace-nowrap text-amber-800 dark:text-moon">Key {song.originalKey}</span>
           <ProgressIcons progress={song.progress} />
           {match && <span className="rounded bg-brand-600 px-1 font-mono text-xs text-white dark:bg-brand-300 dark:text-brand-950">{match}</span>}

@@ -18,7 +18,7 @@ export function AZKeypad({ value, onChange, counts }: { value: string; onChange:
             aria-label={`${l}, ${n} match${n === 1 ? '' : 'es'}`}
             onClick={() => onChange(active ? '' : l)}
             className={cx(
-              'relative flex aspect-square min-h-11 items-center justify-center rounded-xl text-xl font-semibold transition-colors active:scale-95',
+              'relative flex aspect-square min-h-[44px] items-center justify-center rounded-xl text-xl font-semibold transition-colors active:scale-95',
               active
                 ? 'bg-brand-600 text-white dark:bg-brand-300 dark:text-brand-950'
                 : n
@@ -27,7 +27,7 @@ export function AZKeypad({ value, onChange, counts }: { value: string; onChange:
             )}
           >
             {l}
-            {n > 0 && <span className={cx('absolute top-1 right-1.5 text-[10px] font-medium', active ? 'text-zinc-300 dark:text-zinc-500' : 'text-zinc-400')}>{n}</span>}
+            {n > 0 && <span className={cx('absolute top-1 right-1.5 text-xs font-medium', active ? 'text-zinc-300 dark:text-zinc-500' : 'text-zinc-400')}>{n}</span>}
           </button>
         );
       })}

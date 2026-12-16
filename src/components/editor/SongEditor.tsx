@@ -466,7 +466,7 @@ export function SongEditor({ id }: { id: string }) {
             spellCheck={false}
             aria-label="Song source"
             placeholder={SOURCE_PLACEHOLDER}
-            className="min-h-[50svh] flex-1 resize-none bg-transparent p-4 font-mono text-[15px] leading-7 focus-visible:-outline-offset-2"
+            className="min-h-[50svh] flex-1 resize-none bg-transparent p-4 font-mono text-[0.9375rem] leading-7 focus-visible:-outline-offset-2"
           />
           {(parsed.warnings.length > 0 || romanMissing > 0) && (
             <ul className="border-t border-zinc-200 px-4 py-2 text-xs text-amber-700 dark:border-zinc-800 dark:text-amber-400">

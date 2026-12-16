@@ -1,7 +1,7 @@
 import { ArtistPage } from '../library/ArtistPage';
 import { useEffect } from 'react';
 import { useRoute } from '../../hooks/useRoute';
-import { useTheme } from '../../hooks/useTheme';
+import { useTextSize, useTheme } from '../../hooks/useTheme';
 import { Backdrop } from './Backdrop';
 import { BottomNav } from './BottomNav';
 import { Sidebar } from './Sidebar';
@@ -22,6 +22,7 @@ import { MedleyViewer } from '../medley/MedleyViewer';
 export function AppShell() {
   const route = useRoute();
   useTheme();
+  useTextSize();
 
   // Reset scroll on page change (but not when jumping within a song).
   const pageKey = route.name === 'song' ? `song:${route.id}` : route.name === 'playlist' || route.name === 'edit' || route.name === 'medley' || route.name === 'medleyEdit' ? `${route.name}:${route.id}` : route.name === 'new' ? `new:${route.step}` : route.name;

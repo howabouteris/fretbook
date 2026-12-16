@@ -36,7 +36,7 @@ function Stepper({ label, caption, value, onDec, onInc, display }: { label: stri
         <Minus className="size-4" />
       </button>
       <div className="min-w-10 px-0.5 text-center leading-none whitespace-nowrap sm:min-w-14" aria-live="polite">
-        <div className="text-[10px] font-medium tracking-wide text-zinc-500 uppercase">{caption ?? label}</div>
+        <div className="text-xs font-medium tracking-wide text-zinc-500 uppercase">{caption ?? label}</div>
         <div className="text-xs font-semibold tabular-nums sm:font-mono sm:text-sm">{display ?? value}</div>
       </div>
       <button type="button" onClick={onInc} aria-label={`${label} up`} className="grid h-9 w-8 place-items-center rounded-r-xl hover:bg-zinc-200 sm:size-10 dark:hover:bg-zinc-700">
@@ -132,7 +132,7 @@ export function PerformanceBar(p: Props) {
             {secondary}
           </div>
         )}
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-2">
           <Stepper label="Key" value={p.transpose} display={`${p.soundingKey} ${p.transpose ? sign(p.transpose) : ''}`.trim()} onDec={() => p.setTranspose(p.transpose - 1)} onInc={() => p.setTranspose(p.transpose + 1)} />
           <Stepper label="Capo" display={`${p.capo} · ${p.playedShapeKey}`} value={p.capo} onDec={() => p.setCapo(Math.max(0, p.capo - 1))} onInc={() => p.setCapo(Math.min(11, p.capo + 1))} />
           {(p.transpose !== 0) && (
@@ -153,7 +153,7 @@ export function PerformanceBar(p: Props) {
           >
             {p.scrolling ? <Pause className="size-5" /> : <Play className="size-5" />}
           </button>
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden flex-wrap items-center justify-center gap-2 lg:flex">
             {secondary}
             {p.columns && p.setColumns && (
               <Segmented

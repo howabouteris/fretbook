@@ -42,12 +42,12 @@ function CurrentCard({ song }: { song: Song | undefined }) {
     >
       {/* A strip of washi tape holding the card to the page. */}
       <span aria-hidden className="washi absolute -top-2.5 left-9 h-5 w-20 -rotate-[4deg] rounded-[2px]" />
-      <SongCover song={song} className="size-24 rounded-[1.25rem] sm:size-32 xl:size-[9.5rem]" />
+      <SongCover song={song} className="size-24 rounded-[1.25rem] sm:size-28 2xl:size-[9.5rem]" />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold tracking-[0.08em] text-amber-800 uppercase dark:text-moon">Currently practising</p>
         <p className="mt-1.5 truncate text-2xl font-extrabold sm:text-3xl">{song.title}</p>
-        <p className="mt-1 line-clamp-2 text-sm font-medium text-zinc-500 sm:text-[15px]">{meta}</p>
-        {status && <p className="mt-3 inline-flex rounded-full bg-brand-100 px-3 py-1 text-[13px] font-bold whitespace-nowrap text-brand-800 dark:bg-brand-300/15 dark:text-brand-200">{status}</p>}
+        <p className="mt-1 line-clamp-2 text-sm font-medium text-zinc-500 sm:text-[0.9375rem]">{meta}</p>
+        {status && <p className="mt-3 inline-flex rounded-full bg-brand-100 px-3 py-1 text-[0.8125rem] font-bold whitespace-nowrap text-brand-800 dark:bg-brand-300/15 dark:text-brand-200">{status}</p>}
       </div>
       <span aria-hidden className="play-orb hidden size-16 shrink-0 items-center justify-center rounded-full sm:flex">
         <Play className="size-6 translate-x-px fill-current" />
@@ -59,13 +59,25 @@ function CurrentCard({ song }: { song: Song | undefined }) {
 function CountTile({ songs }: { songs: Song[] }) {
   const well = songs.filter((s) => s.progress?.guitar === 'yes').length;
   const learning = songs.filter((s) => s.progress?.guitar === 'learning').length;
+  const rest = songs.length - well - learning;
   const [n, label] = well ? [well, `song${well === 1 ? '' : 's'} you can play well`] : learning ? [learning, `song${learning === 1 ? '' : 's'} you're learning`] : [songs.length, `song${songs.length === 1 ? '' : 's'} in your library`];
+  const pct = (x: number) => `${(x / Math.max(1, songs.length)) * 100}%`;
   return (
-    <div className="emboss flex min-w-0 flex-col justify-between gap-3 rounded-[1.75rem] p-4 sm:p-5">
-      <Star className="size-7 fill-amber-400 text-amber-500 dark:fill-moon dark:text-moon" aria-hidden />
-      <p>
-        <span className="block text-3xl font-extrabold tabular-nums sm:text-4xl">{n}</span>
-        <span className="mt-0.5 block text-sm font-semibold text-zinc-500">{label}</span>
+    <div className="emboss flex min-w-0 flex-col justify-center gap-3 rounded-[1.75rem] p-4 sm:p-5">
+      <div className="flex items-center gap-2.5">
+        <Star className="size-7 shrink-0 fill-amber-400 text-amber-500 dark:fill-moon dark:text-moon" aria-hidden />
+        <span className="text-3xl font-extrabold tabular-nums sm:text-4xl">{n}</span>
+      </div>
+      <p className="-mt-1 text-sm font-semibold text-zinc-500">{label}</p>
+      {/* Guitar progress across the whole library, one hue: deeper = further along. */}
+      <div className="flex h-2 overflow-hidden rounded-full bg-zinc-200/80 dark:bg-white/10" role="img" aria-label={`Guitar: ${well} got it, ${learning} learning, ${rest} not yet`}>
+        <span className="bg-brand-600 dark:bg-brand-300" style={{ width: pct(well) }} />
+        <span className="bg-brand-300 dark:bg-brand-600" style={{ width: pct(learning) }} />
+      </div>
+      <p className="flex flex-wrap gap-x-2.5 text-xs leading-snug text-zinc-500">
+        <span className="whitespace-nowrap">{well} got it</span>
+        <span className="whitespace-nowrap">{learning} learning</span>
+        <span className="whitespace-nowrap">{rest} not yet</span>
       </p>
     </div>
   );

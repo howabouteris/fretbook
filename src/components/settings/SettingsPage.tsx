@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, HardDrive, RefreshCw, Monitor, Moon, RotateCcw, Share2, Sparkles, Sun, Upload } from 'lucide-react';
 import { storage } from '../../services/storageAdapter';
 import { restoreSampleSongs } from '../../db/init';
-import { useTheme, type Theme } from '../../hooks/useTheme';
+import { TEXT_SIZES, useTextSize, useTheme, type Theme } from '../../hooks/useTheme';
 import { useAllSongs, useAllPlaylists } from '../../hooks/useLibrary';
 import type { ImportMode, ImportReport } from '../../types/song';
 import { Button, cx, inputClass } from '../ui/primitives';
@@ -22,6 +22,7 @@ function backupFile(json: string) {
 
 export function SettingsPage() {
   const [theme, setTheme] = useTheme();
+  const [textSize, setTextSize] = useTextSize();
   const songs = useAllSongs();
   const playlists = useAllPlaylists();
   const toast = useToast();
@@ -133,7 +134,7 @@ export function SettingsPage() {
 
       <section className={section}>
         <h2 className="mb-3 text-lg font-semibold">Appearance</h2>
-        <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
+        <div role="radiogroup" aria-label="Theme" className="inline-flex flex-wrap rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
           {(
             [
               ['light', 'Light', Sun],
@@ -153,6 +154,25 @@ export function SettingsPage() {
             </button>
           ))}
         </div>
+        <p id="text-size-h" className="mt-4 mb-2 text-sm font-medium">
+          Text size
+        </p>
+        <div role="radiogroup" aria-labelledby="text-size-h" className="inline-flex flex-wrap rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
+          {TEXT_SIZES.map((t, i) => (
+            <button
+              key={t.value}
+              type="button"
+              role="radio"
+              aria-checked={textSize === t.value}
+              onClick={() => setTextSize(t.value)}
+              className={cx('inline-flex h-9 items-baseline gap-1.5 rounded-lg px-3 font-medium whitespace-nowrap', textSize === t.value ? 'bg-white shadow-sm dark:bg-zinc-600' : 'text-zinc-600 dark:text-zinc-300')}
+            >
+              <span aria-hidden className={['text-xs', 'text-sm', 'text-base'][i]}>A</span>
+              <span className="text-sm">{t.label}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 text-sm text-zinc-500">Makes all text and buttons bigger. Lyrics also have their own size buttons on the song page.</p>
         <label className="mt-4 flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-0.5" checked={chordDiagrams} onChange={(e) => setChordDiagrams(e.target.checked)} />
           <span>
@@ -217,7 +237,7 @@ export function SettingsPage() {
               toast(`Sample songs restored (${r.songsAdded} added)`);
             }}
           >
-            <RotateCcw className="size-4" /> Restore the 5 sample songs
+            <RotateCcw className="size-4" /> Restore sample songs
           </Button>
         </div>
       </section>

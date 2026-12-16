@@ -131,7 +131,7 @@ export function LibraryPage() {
     <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-28 lg:px-8 lg:pt-8 lg:pb-12">
       <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 lg:mb-7">
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-zinc-500">{greeting(new Date())}</p>
+          <p className="text-[0.9375rem] font-semibold text-zinc-500">{greeting(new Date())}</p>
           <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight lg:text-[2.5rem] lg:leading-tight">Ready to play?</h1>
         </div>
         <div className="relative order-last w-full lg:order-none lg:w-[22rem]">
@@ -155,7 +155,7 @@ export function LibraryPage() {
           <a
             href="#/new"
             aria-label="New song"
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-4 text-[15px] font-bold whitespace-nowrap text-white shadow-[0_10px_20px_-10px_oklch(40%_0.14_288/0.7)] sm:px-5 dark:bg-brand-300 dark:text-brand-950 dark:shadow-none"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-4 text-[0.9375rem] font-bold whitespace-nowrap text-white shadow-[0_10px_20px_-10px_oklch(40%_0.14_288/0.7)] sm:px-5 dark:bg-brand-300 dark:text-brand-950 dark:shadow-none"
           >
             <Plus className="size-5" /> <span className="hidden sm:inline">New song</span>
           </a>
@@ -187,12 +187,12 @@ export function LibraryPage() {
 
       <div className="mt-2 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h2 className="text-xl font-extrabold whitespace-nowrap lg:text-[22px]">Your songs</h2>
-          <p className="text-[13px] text-zinc-500">
+          <h2 className="text-xl font-extrabold whitespace-nowrap lg:text-[1.375rem]">Your songs</h2>
+          <p className="text-[0.8125rem] text-zinc-500">
             {songs ? (results.length === songs.length ? `${songs.length} song${songs.length === 1 ? '' : 's'}` : `${results.length} of ${songs.length}`) : ''} · {SORT_OPTIONS.find((o) => o.value === sort)?.label}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => {
