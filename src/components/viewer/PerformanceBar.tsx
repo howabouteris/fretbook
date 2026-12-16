@@ -112,12 +112,13 @@ export function PerformanceBar(p: Props) {
 
   if (mini)
     return (
-      <div className="pointer-events-none fixed right-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 lg:right-8 lg:bottom-5">
-        <div className="glass dock pointer-events-auto flex items-center gap-1.5 rounded-full p-1.5">
-          {orb('size-12', 'size-5')}
-          <button type="button" onClick={() => setMini(false)} aria-label="Show player controls" title="Show player controls" className="dock-soft grid size-10 place-items-center rounded-full">
+      // A slim upright pill on phones so it hides as little of the lyric lines as possible; a row on desktop.
+      <div className="pointer-events-none fixed right-2 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 lg:right-8 lg:bottom-5">
+        <div className="glass dock pointer-events-auto flex flex-col items-center gap-1 rounded-full p-1 lg:flex-row lg:gap-1.5 lg:p-1.5">
+          <button type="button" onClick={() => setMini(false)} aria-label="Show player controls" title="Show player controls" className="dock-soft grid size-11 place-items-center rounded-full lg:order-last lg:size-10">
             <ChevronUp className="size-5" />
           </button>
+          {orb('size-11 lg:size-12', 'size-5')}
         </div>
       </div>
     );
