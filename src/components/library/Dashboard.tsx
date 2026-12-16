@@ -64,9 +64,9 @@ function CountTile({ songs }: { songs: Song[] }) {
   const pct = (x: number) => `${(x / Math.max(1, songs.length)) * 100}%`;
   return (
     <div className="emboss flex min-w-0 flex-col justify-between gap-3 rounded-[1.75rem] p-4 sm:p-5">
-      <Star className="size-7 shrink-0 fill-amber-400 text-amber-500 dark:fill-moon dark:text-moon" aria-hidden />
+      <Star className="size-7 shrink-0 self-end fill-amber-400 text-amber-500 dark:fill-moon dark:text-moon" aria-hidden />
       <p>
-        <span className="block text-6xl leading-none font-extrabold tracking-tight tabular-nums lg:text-7xl">{n}</span>
+        <span className="block text-5xl leading-none font-extrabold tracking-tight tabular-nums lg:text-6xl">{n}</span>
         <span className="mt-1.5 block text-sm font-semibold text-zinc-500">{label}</span>
       </p>
       {/* Guitar progress across the whole library, one hue: deeper = further along. */}
