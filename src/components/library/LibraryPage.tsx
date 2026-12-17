@@ -421,6 +421,7 @@ export function LibraryPage() {
                   type="button"
                   aria-label={selected.has(s.id) ? `Deselect ${s.title}` : `Select ${s.title}`}
                   aria-pressed={selected.has(s.id)}
+                  data-drag-handle
                   onClick={() => toggle(s.id)}
                   className={cx(
                     'absolute top-1.5 left-1.5 rounded-lg bg-white/85 p-1 text-zinc-600 shadow-sm transition-opacity hover:text-zinc-900 dark:bg-zinc-900/80 dark:text-zinc-300 dark:hover:text-white',
@@ -449,6 +450,7 @@ export function LibraryPage() {
                   type="button"
                   aria-label={selected.has(s.id) ? `Deselect ${s.title}` : `Select ${s.title}`}
                   aria-pressed={selected.has(s.id)}
+                  data-drag-handle
                   onClick={() => toggle(s.id)}
                   className={cx(selectMode ? 'block' : 'hidden', 'p-2 text-zinc-400 hover:text-zinc-900 lg:block dark:hover:text-zinc-100')}
                 >

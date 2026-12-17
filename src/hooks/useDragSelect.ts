@@ -95,7 +95,7 @@ export function useDragSelect({ onStart, onChange }: { onStart: () => void; onCh
 
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      if ((e.target as Element).closest('button, input, select, textarea, label')) return;
+      if (blocked(e.target)) return;
       start = { x: e.clientX + scrollX, y: e.clientY + scrollY };
       anchorTop = el.getBoundingClientRect().top + scrollY;
       pointer = { x: e.clientX, y: e.clientY };
@@ -103,10 +103,16 @@ export function useDragSelect({ onStart, onChange }: { onStart: () => void; onCh
       window.addEventListener('pointerup', end);
       window.addEventListener('pointercancel', end);
     };
+    // Controls keep their own clicks, except the tick boxes (data-drag-handle): pressing one and dragging
+    // across others is the most natural way to start, as in Gmail or Google Photos. A plain click still ticks it.
+    const blocked = (t: EventTarget | null) => {
+      const c = (t as Element | null)?.closest('button, input, select, textarea, label');
+      return !!c && !c.hasAttribute('data-drag-handle');
+    };
     // Links and images would otherwise start a native drag, and text would get highlighted.
     const noDrag = (e: Event) => e.preventDefault();
     const noTextSelect = (e: MouseEvent) => {
-      if (e.button === 0 && !(e.target as Element).closest('button, input, select, textarea, label')) e.preventDefault();
+      if (e.button === 0 && !blocked(e.target)) e.preventDefault();
     };
 
     el.addEventListener('pointerdown', onDown);
