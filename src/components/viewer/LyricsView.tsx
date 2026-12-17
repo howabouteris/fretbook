@@ -57,6 +57,10 @@ export const LyricsView = memo(function LyricsView(props: LyricsViewProps) {
         <section key={section.id} id={`sec-${section.id}`} aria-labelledby={`lbl-${section.id}`} className={cx('scroll-mt-24', columns !== '1' && 'break-inside-avoid lg:mb-8')}>
           <h2 id={`lbl-${section.id}`} className="mb-2 text-[0.6em] font-semibold tracking-widest text-zinc-500 uppercase">
             {section.label}
+            {/* Sung in another language than the rest of the song, so its romanisation differs too. */}
+            {section.language && section.language !== song.language && (
+              <span className="ml-2 rounded-full border border-current px-1.5 tracking-normal normal-case">{section.language}</span>
+            )}
             {section.progression && <span className="ml-2 font-mono normal-case">{section.progression}</span>}
           </h2>
           <div className="flex flex-col gap-[0.55em]">

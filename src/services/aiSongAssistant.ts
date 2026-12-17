@@ -10,7 +10,8 @@
  * Every LLM result goes back through the same review screen before saving.
  */
 import type { EntryPoint, Language, RomanizationSystem, Song, SongSection } from '../types/song';
-import { chordsOverLyricsToInline, isChordLine, isRomanizable, parseSongSource, serializeSections, type SourceMeta } from '../utils/songSource';
+import { chordsOverLyricsToInline, isChordLine, isRomanizable, parseSongSource, sectionLanguage, serializeSections, type SourceMeta } from '../utils/songSource';
+import { DEFAULT_ROMANIZATION } from '../utils/languages';
 import { generateEntryPoints, suggestedEntryPoints } from '../utils/entryPoints';
 import { detectProgressions } from '../utils/progressions';
 import { loadToSimplified, loadToTraditional, convertTokens } from '../utils/chinese';
@@ -164,6 +165,7 @@ export const PROMPTS = {
   lookup: (q: LookupQuery) =>
     `Find the chords and lyrics for "${q.title}"${q.artist ? ` by ${q.artist}` : ''}${q.language ? ` (${q.language})` : ''}. ` +
     'Return editor source using [Section] headers, inline [Chord] markup before the syllable, and include source URLs in notes. ' +
+    `Only if you are sure a section is sung in a different language from the rest${q.language ? ` (not ${q.language})` : ''}, for example a Cantonese chorus in a Mandarin song, write its header as [Chorus | Cantonese]. Never guess this from the characters alone. ` +
     'If a source states the tempo of the original recording, also return bpm (the beat a guitarist would count) and timeSignature (e.g. "4/4"); otherwise leave them out. ' +
     'Respect copyright: only return content the user is licensed to store.',
   tempo: (q: LookupQuery) =>
@@ -266,10 +268,72 @@ export function missingRomanizationUnits(sections: SongSection[]): string[] {
   return sections.flatMap((s) => s.lines.flatMap((l) => l.tokens.filter((t) => isRomanizable(t) && !t.romanized).map((t) => t.text.trim())));
 }
 
+/**
+ * The romanisation system for one section: the song's own choice, or, for a section sung in another
+ * language (a Cantonese chorus in a Mandarin song), that language's usual system.
+ */
+export function sectionRomanization(s: SongSection, songLanguage: Language, songSystem: RomanizationSystem): RomanizationSystem {
+  const lang = sectionLanguage(s, songLanguage);
+  return lang === songLanguage ? songSystem : DEFAULT_ROMANIZATION[lang];
+}
+
+export interface RomanizeGroup {
+  language: Language;
+  system: RomanizationSystem;
+  /** Indexes into the song's sections. */
+  sections: number[];
+  units: string[];
+}
+
+/** Missing readings grouped by the language and system they need, one AI request per group. */
+export function romanizationGroups(sections: SongSection[], songLanguage: Language, songSystem: RomanizationSystem): RomanizeGroup[] {
+  const groups = new Map<string, RomanizeGroup>();
+  sections.forEach((s, i) => {
+    const system = sectionRomanization(s, songLanguage, songSystem);
+    if (system === 'none') return;
+    const units = missingRomanizationUnits([s]);
+    if (!units.length) return;
+    const language = sectionLanguage(s, songLanguage);
+    const key = `${language}/${system}`;
+    const g = groups.get(key) ?? { language, system, sections: [], units: [] };
+    g.sections.push(i);
+    g.units.push(...units);
+    groups.set(key, g);
+  });
+  return [...groups.values()];
+}
+
+/**
+ * Fill missing readings, each section in its own language's system. A failed group leaves its sections
+ * as they were and is reported in `error`; the other groups still get their readings.
+ */
+export async function romanizeSections(
+  sections: SongSection[],
+  songLanguage: Language,
+  songSystem: RomanizationSystem,
+  romanize: (req: RomanizeRequest) => Promise<string[]>,
+): Promise<{ sections: SongSection[]; error?: unknown }> {
+  let out = sections;
+  let error: unknown;
+  for (const g of romanizationGroups(sections, songLanguage, songSystem)) {
+    try {
+      const readings = await romanize({ language: g.language, system: g.system, units: g.units });
+      const filled = applyRomanization(g.sections.map((i) => out[i]!), readings);
+      out = out.map((s, i) => {
+        const at = g.sections.indexOf(i);
+        return at === -1 ? s : filled[at]!;
+      });
+    } catch (e) {
+      error ??= e;
+    }
+  }
+  return { sections: out, error };
+}
+
 /** What "Fill with AI" will do to a song: nothing to do means it's skipped without an AI call. */
 export function fillPlan(song: Song): 'lookup' | 'romanise' | 'tempo' | 'none' {
   if (!song.sections.length) return 'lookup';
-  if (song.romanizationSystem !== 'none' && missingRomanizationUnits(song.sections).length) return 'romanise';
+  if (romanizationGroups(song.sections, song.language, song.romanizationSystem).length) return 'romanise';
   if (!song.bpm) return 'tempo';
   return 'none';
 }

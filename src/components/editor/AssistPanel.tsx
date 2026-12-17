@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Languages, ListMusic, Wand2, Waypoints } from 'lucide-react';
 import type { Song } from '../../types/song';
-import { applyRomanization, convertSongScript, getSongAssistant, missingRomanizationUnits } from '../../services/aiSongAssistant';
+import { convertSongScript, getSongAssistant, romanizationGroups, romanizeSections } from '../../services/aiSongAssistant';
 import { CHINESE_LANGUAGES, chordsOverLyricsToInline, serializeSections } from '../../utils/songSource';
 import type { Meta } from './SongEditor';
 import { Button } from '../ui/primitives';
@@ -115,13 +115,14 @@ export function AssistPanel({ draft, source, onSource, onMeta }: { draft: Song; 
         <div>
           <Button
             size="sm"
-            disabled={!assistant.capabilities.has('romanize') || !!busy || draft.romanizationSystem === 'none'}
+            disabled={!assistant.capabilities.has('romanize') || !!busy || (draft.romanizationSystem === 'none' && !draft.sections.some((s) => s.language))}
             onClick={() =>
               run('roman', async () => {
-                const units = missingRomanizationUnits(draft.sections);
-                if (!units.length) return void toast('Every word already has a reading');
-                const readings = await assistant.romanize({ language: draft.language, system: draft.romanizationSystem, units });
-                onSource(serializeSections(applyRomanization(draft.sections, readings), draft.language));
+                if (!romanizationGroups(draft.sections, draft.language, draft.romanizationSystem).length) return void toast('Every word already has a reading');
+                // Each section in its own language: a "[Chorus | Cantonese]" in a Mandarin song gets Jyutping.
+                const r = await romanizeSections(draft.sections, draft.language, draft.romanizationSystem, (req) => assistant.romanize(req));
+                onSource(serializeSections(r.sections, draft.language));
+                if (r.error) throw r.error;
               })
             }
           >

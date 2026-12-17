@@ -90,6 +90,12 @@ export interface SongSection {
   lines: LyricLine[];
   /** Optional hand-tagged progression for this section, e.g. "4-5-3-6". */
   progression?: string;
+  /**
+   * Set when this section is sung in a different language from the rest of the song, e.g. a Cantonese
+   * chorus in a Mandarin song. It then gets that language's romanisation (Jyutping rather than Pinyin).
+   * Unset means the song's own language.
+   */
+  language?: Language;
 }
 
 /** A pre-indexed valid place to start singing in Game Mode (接歌). */

@@ -9,7 +9,7 @@ import { defaultEntryPoints, generateEntryPoints } from '../../utils/entryPoints
 import { ALL_KEYS, diatonicChords, parseKey, shapeKey } from '../../utils/chords';
 import { DEFAULT_ROMANIZATION, defaultScript } from '../../utils/languages';
 import { clearPendingDraft, peekPendingDraft } from '../../services/draftHandoff';
-import { applyRomanization, getSongAssistant, missingRomanizationUnits, type ImportDraft } from '../../services/aiSongAssistant';
+import { getSongAssistant, missingRomanizationUnits, romanizationGroups, romanizeSections, type ImportDraft } from '../../services/aiSongAssistant';
 import { AI_CHECK_TAG, AUTO_ROMANISE_SETTING, isQueued, startBulkFill, useBulkFill } from '../../services/bulkFill';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { uid } from '../../utils/text';
@@ -184,17 +184,14 @@ export function SongEditor({ id }: { id: string }) {
       const d = await assistant.lookupSong({ title: meta.title, artist: meta.artist || undefined, language: meta.language });
       let src = d.source;
       const notes = [...d.notes];
-      if (meta.romanizationSystem !== 'none' && assistant.capabilities.has('romanize')) {
+      if (assistant.capabilities.has('romanize')) {
         const sections = parseSongSource(src, meta.language).sections;
-        const units = missingRomanizationUnits(sections);
-        if (units.length) {
+        if (romanizationGroups(sections, meta.language, meta.romanizationSystem).length) {
           setFinding('roman');
-          try {
-            const readings = await assistant.romanize({ language: meta.language, system: meta.romanizationSystem, units });
-            src = serializeSections(applyRomanization(sections, readings), meta.language);
-          } catch (e) {
-            notes.unshift(`Romanisation didn't come through (${e instanceof Error ? e.message : 'AI error'}). Use Tools > Romanise missing readings.`);
-          }
+          // Each section in its own language: a "[Chorus | Cantonese]" in a Mandarin song gets Jyutping.
+          const r = await romanizeSections(sections, meta.language, meta.romanizationSystem, (req) => assistant.romanize(req));
+          src = serializeSections(r.sections, meta.language);
+          if (r.error) notes.unshift(`Some romanisation didn't come through (${r.error instanceof Error ? r.error.message : 'AI error'}). Use Tools > Romanise missing readings.`);
         }
       }
       setSource(src);
@@ -408,7 +405,7 @@ export function SongEditor({ id }: { id: string }) {
             </div>
           ))}
           <p className="mt-2 text-xs text-zinc-500 sm:col-span-2">
-            Format: <code>[Verse 1]</code> headers · <code>[G]</code> inline chords · <code>@ hǎo yì duǒ</code> romanisation for the line above (<code>_</code> skips a token, <code>+</code> joins words) ·{' '}
+            Format: <code>[Verse 1]</code> headers · <code>[Chorus | Cantonese]</code> a section sung in another language (it gets that language’s romanisation) · <code>[G]</code> inline chords · <code>@ hǎo yì duǒ</code> romanisation for the line above (<code>_</code> skips a token, <code>+</code> joins words) ·{' '}
             <code>~</code> line continues a sentence · <code>|</code> splits tokens.
           </p>
         </div>

@@ -4,7 +4,7 @@ import { parseKey } from '../utils/chords';
 import { suggestedEntryPoints } from '../utils/entryPoints';
 import { detectProgressions } from '../utils/progressions';
 import { parseSongSource } from '../utils/songSource';
-import { applyRomanization, fillPlan, getSongAssistant, missingRomanizationUnits } from './aiSongAssistant';
+import { fillPlan, getSongAssistant, romanizationGroups, romanizeSections } from './aiSongAssistant';
 
 export { fillPlan };
 import { AiRequestError } from './llmTransport';
@@ -133,16 +133,13 @@ async function run() {
         };
       }
       let romanMissed = false;
-      if (next.romanizationSystem !== 'none') {
-        const units = missingRomanizationUnits(next.sections);
-        if (units.length) {
-          try {
-            const readings = await withRetry(() => assistant.romanize({ language: next.language, system: next.romanizationSystem, units }));
-            next = { ...next, sections: applyRomanization(next.sections, readings) };
-          } catch (e) {
-            if (plan === 'romanise' || isFatal(e)) throw e;
-            romanMissed = true; // keep the lyrics; romanisation can be added later
-          }
+      if (romanizationGroups(next.sections, next.language, next.romanizationSystem).length) {
+        // Each section in its own language: a "[Chorus | Cantonese]" in a Mandarin song gets Jyutping.
+        const r = await romanizeSections(next.sections, next.language, next.romanizationSystem, (req) => withRetry(() => assistant.romanize(req)));
+        next = { ...next, sections: r.sections };
+        if (r.error) {
+          if (plan === 'romanise' || isFatal(r.error)) throw r.error;
+          romanMissed = true; // keep the lyrics; romanisation can be added later
         }
       }
       // Tempo: the lookup may already have found it; otherwise one short search. A miss here never loses the lyrics.

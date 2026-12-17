@@ -5,6 +5,7 @@
  * ChordPro's inline chords):
  *
  *   [Verse 1]                 section header (also "Chorus:", "## Bridge", {soc})
+ *   [Chorus | Cantonese]      a section sung in another language than the song (gets its romanisation)
  *   [G]好一朵美[D]麗的茉莉花     lyric line with inline chords
  *   @ hǎo yì duǒ měi lì de mò lì huā   stored romanisation for the line above
  *   ~ continues the sentence    "~" marks a line that is NOT a phrase start
@@ -13,7 +14,7 @@
  * Han characters become one token each for Chinese-family languages so a
  * chord can sit above any syllable. Latin, kana and Hangul split on spaces and "|".
  */
-import type { Language, LyricLine, LyricToken, SectionType, SongSection } from '../types/song';
+import { LANGUAGES, type Language, type LyricLine, type LyricToken, type SectionType, type SongSection } from '../types/song';
 import { isChord } from './chords';
 import { displayWidth, isHan, isPunctuationOnly } from './text';
 
@@ -59,6 +60,29 @@ export interface ParseResult {
   meta: SourceMeta;
   warnings: string[];
 }
+
+/** Names accepted after "|" in a section header, besides the English ones in LANGUAGES. */
+const LANGUAGE_ALIASES: Record<string, Language> = {
+  粵語: 'Cantonese', 粤语: 'Cantonese', 廣東話: 'Cantonese', 广东话: 'Cantonese', 粵: 'Cantonese', 粤: 'Cantonese',
+  國語: 'Mandarin', 国语: 'Mandarin', 普通話: 'Mandarin', 普通话: 'Mandarin', 華語: 'Mandarin', 华语: 'Mandarin',
+  台語: 'Hokkien', 台语: 'Hokkien', 閩南語: 'Hokkien', 闽南语: 'Hokkien',
+  英文: 'English', 英語: 'English', 英语: 'English',
+};
+
+export function languageFromName(name: string): Language | undefined {
+  const n = name.trim();
+  return LANGUAGES.find((l) => l.toLowerCase() === n.toLowerCase()) ?? LANGUAGE_ALIASES[n];
+}
+
+/** "Chorus | Cantonese" -> label "Chorus", language Cantonese. Anything after "|" that isn't a language stays in the label. */
+export function splitHeader(header: string): { label: string; language?: Language } {
+  const m = /^(.*?)\s*\|\s*([^|]+)$/.exec(header);
+  const language = m ? languageFromName(m[2]!) : undefined;
+  return language && m![1]!.trim() ? { label: m![1]!.trim(), language } : { label: header };
+}
+
+/** The language a section is sung in. */
+export const sectionLanguage = (s: SongSection, songLanguage: Language): Language => s.language ?? songLanguage;
 
 function headerLabel(line: string): string | null {
   const t = line.trim();
@@ -150,8 +174,12 @@ export function parseSongSource(source: string, language: Language): ParseResult
   let verseCount = 0;
 
   const seen = new Map<string, number>();
-  const open = (label: string) => {
-    section = { id: sectionSlug(label, seen), label, type: sectionTypeFromLabel(label), lines: [] };
+  let sectionSplitHan = splitHan;
+  const open = (header: string) => {
+    const { label, language: own } = splitHeader(header);
+    const lang = own && own !== language ? own : undefined;
+    section = { id: sectionSlug(label, seen), label, type: sectionTypeFromLabel(label), lines: [], ...(lang && { language: lang }) };
+    sectionSplitHan = splitsHanPerChar(lang ?? language);
     sections.push(section);
     lastLine = null;
   };
@@ -189,7 +217,7 @@ export function parseSongSource(source: string, language: Language): ParseResult
 
     const label = headerLabel(t);
     if (label) {
-      if (/^verse/i.test(label)) verseCount++;
+      if (/^verse/i.test(splitHeader(label).label)) verseCount++;
       open(label);
       return;
     }
@@ -197,7 +225,7 @@ export function parseSongSource(source: string, language: Language): ParseResult
     if (!section) open(`Verse ${++verseCount}`);
     const continuation = t.startsWith('~');
     const body = continuation ? t.replace(/^~\s?/, '') : line.replace(/^\s+/, '');
-    const tokens = tokenizeLine(body, splitHan);
+    const tokens = tokenizeLine(body, sectionSplitHan);
     const lyricLine: LyricLine = { tokens, phraseStart: !continuation };
     (section as unknown as SongSection).lines.push(lyricLine);
     lastLine = lyricLine;
@@ -219,11 +247,12 @@ function needsSeparator(prev: LyricToken, next: LyricToken, splitHan: boolean): 
 }
 
 export function serializeSections(sections: SongSection[], language: Language): string {
-  const splitHan = splitsHanPerChar(language);
   const out: string[] = [];
   sections.forEach((s, si) => {
+    const own = s.language && s.language !== language ? s.language : undefined;
+    const splitHan = splitsHanPerChar(own ?? language);
     if (si > 0) out.push('');
-    out.push(`[${s.label}]`);
+    out.push(own ? `[${s.label} | ${own}]` : `[${s.label}]`);
     for (const line of s.lines) {
       let text = line.phraseStart ? '' : '~ ';
       line.tokens.forEach((tok, i) => {
