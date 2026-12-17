@@ -36,6 +36,36 @@
           document.documentElement.classList.toggle('dark', dark);
         } catch (e) {}
       })();
+      // Self-repair. Each release renames the app's files, so a start page left over from an older release
+      // asks for files that no longer exist and the app never starts (a blank page). If one of our own files
+      // fails to load, drop the cached app shell and service worker and reload once. Only Cache Storage is
+      // cleared: songs live in IndexedDB and settings in localStorage, and neither is touched.
+      (function () {
+        var KEY = 'fretbook.repairedAt';
+        function repair() {
+          try {
+            var last = Number(sessionStorage.getItem(KEY) || 0);
+            if (Date.now() - last < 60000) return showHelp(); // tried a moment ago: don't loop
+            sessionStorage.setItem(KEY, String(Date.now()));
+          } catch (e) {}
+          var jobs = [];
+          if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+        }
+        function showHelp() {
+          var root = document.getElementById('root');
+          if (root && !root.childElementCount)
+            root.innerHTML = '<p style="font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1.5rem">Fretbook couldn\u2019t finish updating. Your songs are safe. Please close this tab, open the app again, and if it\u2019s still blank, press Ctrl + Shift + R.</p>';
+        }
+        window.addEventListener('error', function (e) {
+          var el = e.target;
+          var url = el && (el.src || el.href);
+          if (url && /\/assets\//.test(url) && (el.tagName === 'SCRIPT' || el.tagName === 'LINK')) repair();
+        }, true);
+        // A lazily loaded part of the app (a later page or the dictionary) went missing in the same way.
+        window.addEventListener('vite:preloadError', function (e) { e.preventDefault(); repair(); });
+      })();
     </script>
   </head>
   <body>
