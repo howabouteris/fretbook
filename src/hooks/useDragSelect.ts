@@ -4,7 +4,9 @@ type Box = { left: number; top: number; width: number; height: number };
 
 /**
  * Mouse drag-to-select over items marked with `data-select-id`. Dragging more than a few pixels draws a box
- * and reports every item it touches; a plain click still works as a click. Touch and pen are left alone so
+ * and reports every item it touches; a plain click still works as a click. A drag can start anywhere in the
+ * page's main area from the element marked `data-drag-zone-top` down, including the margins and the empty
+ * space around and below the items, since that's where people naturally start a selection box. Touch and pen are left alone so
  * scrolling on phones and tablets is unaffected. The page scrolls when the pointer nears the top or bottom.
  */
 export function useDragSelect({ onStart, onChange }: { onStart: () => void; onChange: (ids: string[]) => void }) {
@@ -93,9 +95,17 @@ export function useDragSelect({ onStart, onChange }: { onStart: () => void; onCh
       setBox(null);
     };
 
+    // Only in the main area (not the sidebar or a dialog), from the zone's top edge down.
+    const inZone = (e: MouseEvent) => {
+      const t = e.target as Element | null;
+      if (!t?.closest('#main') || t.closest('dialog, [data-no-drag]')) return false;
+      const top = document.querySelector('[data-drag-zone-top]') ?? el;
+      return e.clientY >= top.getBoundingClientRect().top;
+    };
+
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      if (blocked(e.target)) return;
+      if (blocked(e.target) || !inZone(e)) return;
       start = { x: e.clientX + scrollX, y: e.clientY + scrollY };
       anchorTop = el.getBoundingClientRect().top + scrollY;
       pointer = { x: e.clientX, y: e.clientY };
@@ -112,17 +122,17 @@ export function useDragSelect({ onStart, onChange }: { onStart: () => void; onCh
     // Links and images would otherwise start a native drag, and text would get highlighted.
     const noDrag = (e: Event) => e.preventDefault();
     const noTextSelect = (e: MouseEvent) => {
-      if (e.button === 0 && !blocked(e.target)) e.preventDefault();
+      if (e.button === 0 && !blocked(e.target) && inZone(e)) e.preventDefault();
     };
 
-    el.addEventListener('pointerdown', onDown);
+    document.addEventListener('pointerdown', onDown);
     el.addEventListener('dragstart', noDrag);
-    el.addEventListener('mousedown', noTextSelect);
+    document.addEventListener('mousedown', noTextSelect);
     return () => {
       end();
-      el.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('pointerdown', onDown);
       el.removeEventListener('dragstart', noDrag);
-      el.removeEventListener('mousedown', noTextSelect);
+      document.removeEventListener('mousedown', noTextSelect);
     };
   }
 }

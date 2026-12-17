@@ -193,7 +193,7 @@ export function LibraryPage() {
         </div>
       )}
 
-      <div className="mt-2 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div data-drag-zone-top className="mt-2 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0">
           <h2 className="text-xl font-extrabold whitespace-nowrap lg:text-[1.375rem]">Your songs</h2>
           <p className="text-[0.8125rem] text-zinc-500">
@@ -274,7 +274,7 @@ export function LibraryPage() {
 
       {/* Bulk-edit bar (phones reach it through Select) */}
       {selected.size > 0 && (
-        <div className="sticky top-2 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <div data-no-drag className="sticky top-2 z-20 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
           <Badge>{selected.size} selected</Badge>
           <Button
             size="sm"
