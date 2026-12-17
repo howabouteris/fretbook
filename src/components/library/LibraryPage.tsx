@@ -20,6 +20,7 @@ import { cleanTitle } from '../../utils/titleList';
 import { SORT_OPTIONS, sortSongs, type SortMode } from '../../utils/sort';
 import { useLocalSetting } from '../../hooks/useLocalSetting';
 import { useDragSelect } from '../../hooks/useDragSelect';
+import { DEFAULT_ROMANIZATION, defaultScript } from '../../utils/languages';
 import { canonicalKey, listArtists } from '../../utils/artists';
 
 export function LibraryPage() {
@@ -311,7 +312,7 @@ export function LibraryPage() {
               Remove
             </Button>
           </form>
-          <div className="grid w-full grid-cols-2 gap-2 lg:contents">
+          <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-2 lg:contents">
             {PROGRESS_PARTS.map((part) => (
               <select
                 key={part.key}
@@ -336,6 +337,34 @@ export function LibraryPage() {
                 <option value="clear">Clear</option>
               </select>
             ))}
+            <select
+              className={cx(inputClass, 'h-8 py-0 text-sm lg:w-auto')}
+              value=""
+              aria-label="Set language for selected"
+              onChange={(e) => {
+                const language = e.target.value as Song['language'];
+                if (!language) return;
+                // Same as picking it in the editor: the language's usual romanisation and script come with it.
+                void bulk(
+                  (s) => ({
+                    ...s,
+                    language,
+                    romanizationSystem: s.language === language ? s.romanizationSystem : DEFAULT_ROMANIZATION[language],
+                    script: defaultScript(language, s.script),
+                    // A section marked with the song's new language no longer needs its own marker.
+                    sections: s.sections.map(({ language: own, ...sec }) => (own && own !== language ? { ...sec, language: own } : sec)),
+                  }),
+                  `Language set to ${language} on ${selected.size} song(s)`,
+                );
+              }}
+            >
+              <option value="">Set language…</option>
+              {LANGUAGES.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
             <select
               className={cx(inputClass, 'h-8 py-0 text-sm lg:w-auto')}
               value=""

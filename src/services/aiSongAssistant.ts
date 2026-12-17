@@ -158,24 +158,40 @@ export interface LlmRequest {
 /** Your server endpoint. Return the model's raw text (expected to be JSON). */
 export type LlmTransport = (req: LlmRequest) => Promise<string>;
 
+/** " (Cantonese)" for the AI's search, or nothing when the language is unknown: "(Other)" only misleads it. */
+const inLanguage = (l?: Language) => (l && l !== 'Other' ? ` (${l})` : '');
+
+/** Full names, so the AI can't mistake a short code. */
+const SYSTEM_NAMES: Partial<Record<RomanizationSystem, string>> = {
+  pinyin: 'Hanyu Pinyin',
+  jyutping: 'Jyutping',
+  'tai-lo': 'Tâi-lô',
+  'peh-oe-ji': 'Pe̍h-ōe-jī',
+  'peng-im': 'Peng\'im (Teochew)',
+  romaji: 'Hepburn romaji',
+  'revised-romanization': 'Revised Romanization of Korean',
+  rtgs: 'Royal Thai General System of Transcription (RTGS)',
+};
+const systemName = (s: RomanizationSystem) => SYSTEM_NAMES[s] ?? s;
+
 export const PROMPTS = {
   system:
     'You help a guitarist build an accurate, multilingual songbook. Never invent lyrics or chords. ' +
     'If unsure, return an empty field and explain in "notes". Output JSON only.',
   lookup: (q: LookupQuery) =>
-    `Find the chords and lyrics for "${q.title}"${q.artist ? ` by ${q.artist}` : ''}${q.language ? ` (${q.language})` : ''}. ` +
+    `Find the chords and lyrics for "${q.title}"${q.artist ? ` by ${q.artist}` : ''}${inLanguage(q.language)}. ` +
     'Return editor source using [Section] headers, inline [Chord] markup before the syllable, and include source URLs in notes. ' +
-    `Only if you are sure a section is sung in a different language from the rest${q.language ? ` (not ${q.language})` : ''}, for example a Cantonese chorus in a Mandarin song, write its header as [Chorus | Cantonese]. Never guess this from the characters alone. ` +
+    `Only if you are sure a section is sung in a different language from the rest${inLanguage(q.language) && ` (not ${q.language})`}, for example a Cantonese chorus in a Mandarin song, write its header as [Chorus | Cantonese]. Never guess this from the characters alone. ` +
     'If a source states the tempo of the original recording, also return bpm (the beat a guitarist would count) and timeSignature (e.g. "4/4"); otherwise leave them out. ' +
     'Respect copyright: only return content the user is licensed to store.',
   tempo: (q: LookupQuery) =>
-    `Find the tempo of the original recording of "${q.title}"${q.artist ? ` by ${q.artist}` : ''}${q.language ? ` (${q.language})` : ''}. ` +
+    `Find the tempo of the original recording of "${q.title}"${q.artist ? ` by ${q.artist}` : ''}${inLanguage(q.language)}. ` +
     'Prefer song-tempo databases (such as SongBPM, GetSongBPM or Tunebat) and check the result matches this exact song and artist. ' +
     'Return bpm as the main beat a guitarist would count along to, not double or half time, and timeSignature (e.g. "4/4", "3/4", "6/8"). ' +
     'If you cannot find it or sources disagree a lot, leave bpm out. Put source URLs in notes.',
   romanize: (r: RomanizeRequest) =>
-    `Give the ${r.system} reading for each ${r.language} unit, in order, one string per unit. ` +
-    `Use tone marks/numbers standard for ${r.system}. Units: ${JSON.stringify(r.units)}`,
+    `Give the ${systemName(r.system)} reading for each ${r.language === 'Other' ? '' : `${r.language} `}unit, in order, one string per unit. ` +
+    `Use the tone marks or numbers standard for ${systemName(r.system)}, if it has them. Units: ${JSON.stringify(r.units)}`,
   tagProgressions: (source: string, key: string) =>
     `Song in key ${key}. Identify repeating chord progressions as Nashville numbers (e.g. "4-5-3-6", "1-5-6-4"). Source:\n${source}`,
   entryPoints: (source: string) =>

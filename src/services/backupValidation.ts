@@ -85,7 +85,7 @@ export function validateSong(v: unknown): Song | null {
     title: v.title,
     artist: str(v.artist),
     language: LANGUAGES.includes(v.language as never) ? (v.language as Song['language']) : 'Other',
-    script: (['traditional', 'simplified', 'latin', 'japanese', 'hangul', 'mixed'] as const).includes(v.script as never)
+    script: (['traditional', 'simplified', 'latin', 'japanese', 'hangul', 'thai', 'mixed'] as const).includes(v.script as never)
       ? (v.script as Song['script'])
       : 'mixed',
     romanizationSystem: ROMANIZATION_SYSTEMS.includes(v.romanizationSystem as never)

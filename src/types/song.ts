@@ -20,6 +20,9 @@ export const LANGUAGES = [
   'Bahasa',
   'Japanese',
   'Korean',
+  'Vietnamese',
+  'Thai',
+  'Spanish',
   'English',
   'Other',
 ] as const;
@@ -33,13 +36,14 @@ export const ROMANIZATION_SYSTEMS = [
   'peng-im',
   'romaji',
   'revised-romanization',
+  'rtgs',
   'none',
   'other',
 ] as const;
 export type RomanizationSystem = (typeof ROMANIZATION_SYSTEMS)[number];
 
 /** Which written form the lyrics were entered in. */
-export type ScriptVariant = 'traditional' | 'simplified' | 'latin' | 'japanese' | 'hangul' | 'mixed';
+export type ScriptVariant = 'traditional' | 'simplified' | 'latin' | 'japanese' | 'hangul' | 'thai' | 'mixed';
 
 export const SECTION_TYPES = [
   'intro',
